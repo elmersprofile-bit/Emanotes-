@@ -1,6 +1,7 @@
 "use client";
 
-import type { CSSProperties, KeyboardEvent } from "react";
+import { useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useDroppable } from "@dnd-kit/core";
 import {
   SortableContext,
   useSortable,
@@ -9,6 +10,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   CalendarClock,
+  CalendarOff,
   CalendarPlus,
   Check,
   GripVertical,
@@ -32,6 +34,9 @@ import type { Task, TimeBlock } from "@/lib/types";
 import { PRIORITY_META } from "@/lib/ui";
 import { useUiStore } from "@/lib/ui-store";
 import { cn, formatMinutes } from "@/lib/utils";
+import { PlanTree } from "./plan-tree";
+
+type SidebarTab = "tree" | "backlog" | "due";
 
 interface BacklogPanelProps {
   date: string;
@@ -43,6 +48,7 @@ interface BacklogPanelProps {
   topThreeIds: string[];
   className?: string;
   onScheduled?: () => void;
+  blockDragging?: boolean;
 }
 
 function BacklogCard({
@@ -255,113 +261,171 @@ export function BacklogPanel({
   topThreeIds,
   className,
   onScheduled,
+  blockDragging = false,
 }: BacklogPanelProps) {
   const openTask = useUiStore((s) => s.openTask);
+  const [tab, setTab] = useState<SidebarTab>("tree");
   const pinnedSet = new Set(topThreeIds);
+  const openCount = tasks.filter((t) => t.status !== "done").length;
+  const { setNodeRef: setDropRef, isOver: isOverDrop } = useDroppable({
+    id: "unschedule-zone",
+    data: { type: "unschedule" },
+  });
+
+  const tabs: { id: SidebarTab; label: string; count: number }[] = [
+    { id: "tree", label: "Tree", count: openCount },
+    { id: "backlog", label: "Backlog", count: backlog.length },
+    { id: "due", label: "Due", count: deadlineTasks.length },
+  ];
 
   return (
-            <aside
+    <aside
       className={cn(
-        "min-h-0 w-full shrink-0 flex-col border-r border-line bg-surface/30 lg:w-[300px] xl:w-[340px]",
+        "relative min-h-0 w-full shrink-0 flex-col border-r border-line bg-surface/30 lg:w-[300px] xl:w-[340px]",
         className ?? "flex",
       )}
     >
-      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-        {/* Backlog */}
-        <section>
-          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-3 py-2.5">
-            <h3 className="flex items-center gap-1.5 text-xs font-medium text-fg">
-              <Inbox className="h-3.5 w-3.5 text-accent" />
-              Backlog
-            </h3>
-            <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] tabular-nums text-muted">
-              {backlog.length}
-            </span>
-          </div>
+      {blockDragging ? (
+        <div
+          ref={setDropRef}
+          className={cn(
+            "content-anim absolute inset-x-2 top-2 z-30 flex items-center justify-center gap-1.5 rounded-lg border border-dashed px-3 py-2 text-[11px] font-medium shadow-lg shadow-black/40",
+            isOverDrop
+              ? "border-accent bg-accent/15 text-accent"
+              : "border-line-strong bg-surface-2/95 text-muted",
+          )}
+        >
+          <CalendarOff className="h-3.5 w-3.5" />
+          Drop here to unschedule the block
+        </div>
+      ) : null}
 
-          <div className="px-3 py-2.5">
-            {backlog.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-line px-3 py-5 text-center text-xs leading-relaxed text-muted">
-                Nothing in the backlog. Add a task with New task at the top.
-              </p>
-            ) : (
-              <>
-                <p className="mb-2 px-1 text-[11px] leading-snug text-muted/80">
-                  Drag a task to the timeline, or tap the calendar icon to schedule
-                  it in the next free slot.
-                </p>
-                <SortableContext
-                  items={backlog.map((t) => t.id)}
-                  strategy={verticalListSortingStrategy}
-                >
-                  <ul className="space-y-1.5">
-                    {backlog.map((task) => (
-                      <li key={task.id}>
-                        <BacklogCard
-                          task={task}
-                          allTasks={tasks}
-                          blocks={blocks}
-                          date={date}
-                          now={now}
-                          pinned={pinnedSet.has(task.id)}
-                          onScheduled={onScheduled}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </SortableContext>
-              </>
+      <div
+        role="tablist"
+        aria-label="Planner sections"
+        className="flex shrink-0 gap-1 border-b border-line px-2 py-2"
+      >
+        {tabs.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            onClick={() => setTab(item.id)}
+            className={cn(
+              "flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition",
+              tab === item.id
+                ? "bg-surface-3 text-fg"
+                : "text-muted hover:bg-surface-2/60 hover:text-fg",
             )}
-          </div>
-        </section>
-
-        {/* Deadlines */}
-        <section className="pb-6">
-          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-3 py-2.5">
-            <h3 className="flex items-center gap-1.5 text-xs font-medium text-fg">
-              <CalendarClock className="h-3.5 w-3.5 text-accent" />
-              Overdue &amp; upcoming
-            </h3>
-            <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] tabular-nums text-muted">
-              {deadlineTasks.length}
+          >
+            {item.label}
+            <span
+              className={cn(
+                "rounded-full px-1.5 py-0.5 text-[10px] tabular-nums",
+                tab === item.id ? "bg-surface text-muted" : "bg-surface-2 text-muted",
+              )}
+            >
+              {item.count}
             </span>
-          </div>
-
-          <div className="px-3 py-2.5">
-            {deadlineTasks.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-xs text-muted">
-                No deadlines in the next 7 days.
-              </p>
-            ) : (
-              <ul className="space-y-1.5">
-                {deadlineTasks.map((task) => (
-                  <li key={task.id}>
-                    <button
-                      type="button"
-                      onClick={() => openTask(task.id)}
-                      className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-line bg-surface px-2.5 py-2 text-left transition hover:border-line-strong hover:bg-surface-2"
-                    >
-                      <span
-                        className={cn(
-                          "h-1.5 w-1.5 shrink-0 rounded-full",
-                          PRIORITY_META[task.priority].dot,
-                        )}
-                      />
-                      <span className="min-w-0 flex-1 truncate text-xs font-medium">
-                        {task.title}
-                      </span>
-                      <DeadlineBadge
-                        deadline={task.deadline}
-                        atRisk={isTaskAtRisk(task, now)}
-                      />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
+          </button>
+        ))}
       </div>
+
+      {tab === "tree" ? (
+        <PlanTree date={date} now={now} onScheduled={onScheduled} />
+      ) : tab === "backlog" ? (
+        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-6">
+          <section>
+            <div className="px-3 pb-1.5 pt-3">
+              <h3 className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
+                <Inbox className="h-3.5 w-3.5 text-accent" />
+                Open tasks not planned for this day
+              </h3>
+            </div>
+
+            <div className="px-3 py-2.5">
+              {backlog.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-line px-3 py-5 text-center text-xs leading-relaxed text-muted">
+                  Nothing in the backlog. Add a task with New task at the top.
+                </p>
+              ) : (
+                <>
+                  <p className="mb-2 px-1 text-[11px] leading-snug text-muted/80">
+                    Drag a task to the timeline, or tap the calendar icon to schedule
+                    it in the next free slot.
+                  </p>
+                  <SortableContext
+                    items={backlog.map((t) => t.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <ul className="space-y-1.5">
+                      {backlog.map((task) => (
+                        <li key={task.id}>
+                          <BacklogCard
+                            task={task}
+                            allTasks={tasks}
+                            blocks={blocks}
+                            date={date}
+                            now={now}
+                            pinned={pinnedSet.has(task.id)}
+                            onScheduled={onScheduled}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </SortableContext>
+                </>
+              )}
+            </div>
+          </section>
+        </div>
+      ) : (
+        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-6">
+          <section>
+            <div className="px-3 pb-1.5 pt-3">
+              <h3 className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
+                <CalendarClock className="h-3.5 w-3.5 text-accent" />
+                Overdue &amp; upcoming
+              </h3>
+            </div>
+
+            <div className="px-3 py-2.5">
+              {deadlineTasks.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-xs text-muted">
+                  No deadlines in the next 7 days.
+                </p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {deadlineTasks.map((task) => (
+                    <li key={task.id}>
+                      <button
+                        type="button"
+                        onClick={() => openTask(task.id)}
+                        className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-line bg-surface px-2.5 py-2 text-left transition hover:border-line-strong hover:bg-surface-2"
+                      >
+                        <span
+                          className={cn(
+                            "h-1.5 w-1.5 shrink-0 rounded-full",
+                            PRIORITY_META[task.priority].dot,
+                          )}
+                        />
+                        <span className="min-w-0 flex-1 truncate text-xs font-medium">
+                          {task.title}
+                        </span>
+                        <DeadlineBadge
+                          deadline={task.deadline}
+                          atRisk={isTaskAtRisk(task, now)}
+                        />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
     </aside>
   );
 }

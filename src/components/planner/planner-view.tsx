@@ -6,6 +6,7 @@ import {
   DragOverlay,
   PointerSensor,
   pointerWithin,
+  useDroppable,
   useSensor,
   useSensors,
   type DragEndEvent,
@@ -37,7 +38,7 @@ import {
   toDateKey,
   todayKey,
 } from "@/lib/dates";
-import { autoPlanDay } from "@/lib/focus-actions";
+import { autoPlanDay, scheduleTaskAtNextSlot } from "@/lib/focus-actions";
 import {
   findDailyLog,
   getBacklogTasks,
@@ -134,6 +135,55 @@ function DragPreview({ drag }: { drag: ActiveDrag }) {
       </div>
       <PriorityBadge priority={task.priority} />
     </div>
+  );
+}
+
+function WeekDayButton({
+  day,
+  selected,
+  isToday,
+  onSelect,
+}: {
+  day: { key: string; dayNum: number; weekday: number; hasBlocks: boolean };
+  selected: boolean;
+  isToday: boolean;
+  onSelect: () => void;
+}) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: `day:${day.key}`,
+    data: { type: "day", date: day.key },
+  });
+
+  return (
+    <button
+      ref={setNodeRef}
+      type="button"
+      onClick={onSelect}
+      aria-pressed={selected}
+      aria-label={formatLongDate(day.key)}
+      className={cn(
+        "relative flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl border text-[10px] transition sm:max-w-14",
+        isOver
+          ? "border-accent bg-accent/15 text-accent ring-1 ring-accent/50"
+          : selected
+            ? "border-accent/60 bg-accent/10 text-accent"
+            : isToday
+              ? "border-line-strong bg-surface-2/70 text-fg"
+              : "border-line/60 bg-surface-2/30 text-muted hover:border-line-strong hover:bg-surface-2 hover:text-fg",
+      )}
+    >
+      <span className="font-semibold uppercase leading-none opacity-70">
+        {DAY_NAMES_SHORT[day.weekday].slice(0, 1)}
+      </span>
+      <span className="text-sm font-bold leading-none tabular-nums">{day.dayNum}</span>
+      <span
+        aria-hidden
+        className={cn(
+          "absolute bottom-1 h-1 w-1 rounded-full",
+          day.hasBlocks ? "bg-accent" : "bg-transparent",
+        )}
+      />
+    </button>
   );
 }
 
@@ -269,6 +319,37 @@ export function PlannerView() {
 
     const state = useAppStore.getState();
 
+    if (activeData.type === "block") {
+      const block = state.blocks.find((b) => b.id === activeData.blockId);
+      const task = state.tasks.find((t) => t.id === activeData.taskId);
+
+      if (overData?.type === "slot") {
+        await state.moveBlock(activeData.blockId, overData.minutes, selectedDate);
+        return;
+      }
+
+      if (overData?.type === "day") {
+        if (!block || overData.date === selectedDate) return;
+        await state.moveBlock(activeData.blockId, block.startMinutes, overData.date);
+        if (task) {
+          showToast(
+            `Moved “${task.title}” to ${formatDayLabel(overData.date, now)} at ${formatTimeOfDay(block.startMinutes)}.`,
+            "success",
+          );
+        }
+        return;
+      }
+
+      if (overData?.type === "unschedule" || overData?.type === "backlog") {
+        await state.unscheduleTask(activeData.taskId);
+        if (task) {
+          showToast(`Moved “${task.title}” back to the backlog.`, "default");
+        }
+        return;
+      }
+      return;
+    }
+
     if (activeData.type === "backlog") {
       const task = state.tasks.find((t) => t.id === activeData.taskId);
       if (!task) return;
@@ -288,6 +369,12 @@ export function PlannerView() {
         return;
       }
 
+      if (overData?.type === "day") {
+        const ok = await scheduleTaskAtNextSlot(task.id, overData.date);
+        if (ok && overData.date === selectedDate) setMobilePane("timeline");
+        return;
+      }
+
       if (overData?.type === "backlog" && overData.taskId !== activeData.taskId) {
         const ids = getBacklogTasks(state.tasks, state.blocks, selectedDate).map(
           (t) => t.id,
@@ -300,13 +387,16 @@ export function PlannerView() {
       }
       return;
     }
-
-    if (activeData.type === "block" && overData?.type === "slot") {
-      await state.moveBlock(activeData.blockId, overData.minutes, selectedDate);
-    }
   };
 
   return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={pointerWithin}
+      onDragStart={handleDragStart}
+      onDragEnd={(event) => void handleDragEnd(event)}
+      onDragCancel={() => setActiveDrag(null)}
+    >
     <div className="flex h-full min-h-0 flex-col">
       <header className="relative z-30 shrink-0 border-b border-line px-3 py-3 sm:px-4 sm:py-3.5 xl:px-6">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
@@ -459,40 +549,15 @@ export function PlannerView() {
           aria-label="Days of this week"
           className="mt-3 flex items-center gap-1"
         >
-          {weekDays.map((day) => {
-            const active = day.key === selectedDate;
-            return (
-              <button
-                key={day.key}
-                type="button"
-                onClick={() => setSelectedDate(day.key)}
-                aria-pressed={active}
-                aria-label={formatLongDate(day.key)}
-                className={cn(
-                  "relative flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl border text-[10px] transition sm:max-w-14",
-                  active
-                    ? "border-accent/60 bg-accent/10 text-accent"
-                    : day.key === today
-                      ? "border-line-strong bg-surface-2/70 text-fg"
-                      : "border-line/60 bg-surface-2/30 text-muted hover:border-line-strong hover:bg-surface-2 hover:text-fg",
-                )}
-              >
-                <span className="font-semibold uppercase leading-none opacity-70">
-                  {DAY_NAMES_SHORT[day.weekday].slice(0, 1)}
-                </span>
-                <span className="text-sm font-bold leading-none tabular-nums">
-                  {day.dayNum}
-                </span>
-                <span
-                  aria-hidden
-                  className={cn(
-                    "absolute bottom-1 h-1 w-1 rounded-full",
-                    day.hasBlocks ? "bg-accent" : "bg-transparent",
-                  )}
-                />
-              </button>
-            );
-          })}
+          {weekDays.map((day) => (
+            <WeekDayButton
+              key={day.key}
+              day={day}
+              selected={day.key === selectedDate}
+              isToday={day.key === today}
+              onSelect={() => setSelectedDate(day.key)}
+            />
+          ))}
         </div>
 
         <CapacityMeter planned={plannedMinutes} available={availableMinutes} />
@@ -515,9 +580,9 @@ export function PlannerView() {
               : "text-muted hover:text-fg",
           )}
         >
-          Backlog
+          Plan
           <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] tabular-nums text-muted">
-            {backlog.length}
+            {tasks.filter((t) => t.status !== "done").length}
           </span>
         </button>
         <button
@@ -539,13 +604,6 @@ export function PlannerView() {
         </button>
       </div>
 
-      <DndContext
-        sensors={sensors}
-        collisionDetection={pointerWithin}
-        onDragStart={handleDragStart}
-        onDragEnd={(event) => void handleDragEnd(event)}
-        onDragCancel={() => setActiveDrag(null)}
-      >
         <div className="flex min-h-0 flex-1 overflow-hidden">
           <BacklogPanel
             date={selectedDate}
@@ -557,6 +615,7 @@ export function PlannerView() {
             topThreeIds={dateLog.topThree}
             className={mobilePane === "backlog" ? "flex" : "hidden lg:flex"}
             onScheduled={() => setMobilePane("timeline")}
+            blockDragging={activeDrag?.type === "block"}
           />
           <Timeline
             key={mobilePane}
@@ -571,7 +630,7 @@ export function PlannerView() {
         <DragOverlay dropAnimation={null}>
           {activeDrag ? <DragPreview drag={activeDrag} /> : null}
         </DragOverlay>
-      </DndContext>
-    </div>
+      </div>
+    </DndContext>
   );
 }

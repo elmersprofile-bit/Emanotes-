@@ -3,7 +3,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
-import { CalendarClock, CheckCircle2, Clock3, GripVertical, Play, X } from "lucide-react";
+import {
+  CalendarClock,
+  CalendarOff,
+  CheckCircle2,
+  Clock3,
+  ExternalLink,
+  GripVertical,
+  Minus,
+  Pencil,
+  Play,
+  Plus,
+} from "lucide-react";
+import { PlannerMenu, type PlannerMenuItem } from "./planner-menu";
 import { EnergyBadge } from "@/components/ui/badges";
 import { useNow } from "@/hooks/use-now";
 import { formatTimeOfDay, todayKey } from "@/lib/dates";
@@ -77,6 +89,7 @@ function TimelineBlock({
   const openTask = useUiStore((s) => s.openTask);
   const unscheduleTask = useAppStore((s) => s.unscheduleTask);
   const resizeBlock = useAppStore((s) => s.resizeBlock);
+  const updateTask = useAppStore((s) => s.updateTask);
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `block:${block.id}`,
@@ -91,11 +104,76 @@ function TimelineBlock({
   const [resizePreview, setResizePreview] = useState<number | null>(null);
   const resizing = resizePreview !== null;
   const duration = resizing ? (resizePreview as number) : block.durationMinutes;
+  const [editing, setEditing] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(task.title);
+  const editDoneRef = useRef(false);
 
   const top = (block.startMinutes / slot) * cellHeight;
   const height = Math.max(cellHeight - 2, (duration / slot) * cellHeight - 2);
   const isDone = task.status === "done";
   const compact = height < 44;
+
+  const startEdit = () => {
+    editDoneRef.current = false;
+    setTitleDraft(task.title);
+    setEditing(true);
+  };
+
+  const commitTitle = () => {
+    if (editDoneRef.current) return;
+    editDoneRef.current = true;
+    const title = titleDraft.trim();
+    setEditing(false);
+    if (title && title !== task.title) {
+      void updateTask(task.id, { title });
+    }
+  };
+
+  const cancelTitle = () => {
+    editDoneRef.current = true;
+    setEditing(false);
+    setTitleDraft(task.title);
+  };
+
+  const blockMenuItems: PlannerMenuItem[] = [
+    {
+      label: "Edit title",
+      icon: <Pencil className="h-3.5 w-3.5" />,
+      onSelect: startEdit,
+    },
+    {
+      label: "Open task details",
+      icon: <ExternalLink className="h-3.5 w-3.5" />,
+      onSelect: () => openTask(task.id),
+    },
+    {
+      label: "Start focus",
+      icon: <Play className="h-3.5 w-3.5" fill="currentColor" />,
+      disabled: isDone,
+      separatorBefore: true,
+      onSelect: () => {
+        startFocus(task.id, "countdown");
+      },
+    },
+    {
+      label: "Add 15 min",
+      icon: <Plus className="h-3.5 w-3.5" />,
+      onSelect: () => void resizeBlock(block.id, block.durationMinutes + 15),
+    },
+    {
+      label: "Remove 15 min",
+      icon: <Minus className="h-3.5 w-3.5" />,
+      disabled: block.durationMinutes <= slot,
+      onSelect: () => void resizeBlock(block.id, block.durationMinutes - 15),
+    },
+    {
+      label: "Unschedule",
+      icon: <CalendarOff className="h-3.5 w-3.5" />,
+      danger: true,
+      separatorBefore: true,
+      onSelect: () => void unscheduleTask(task.id),
+    },
+  ];
 
   const handleResizePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
     event.preventDefault();
@@ -141,14 +219,14 @@ function TimelineBlock({
       ref={setNodeRef}
       style={{ top, height, left: LABEL_WIDTH + 4, right: 10 }}
       className={cn(
-        "pointer-events-auto absolute",
+        "group/block pointer-events-auto absolute hover:z-30 focus-within:z-30",
         isDragging && "z-20 opacity-30",
         resizing && "z-20",
       )}
     >
       <div
         className={cn(
-          "group relative flex h-full w-full flex-col overflow-hidden rounded-lg border shadow-sm transition-colors",
+          "relative flex h-full w-full flex-col overflow-hidden rounded-lg border shadow-sm transition-colors",
           isDone
             ? "border-emerald-500/25 bg-emerald-500/5"
             : isCurrent
@@ -180,73 +258,70 @@ function TimelineBlock({
           }}
           className="flex h-full min-w-0 cursor-grab touch-pan-y flex-col justify-center overflow-hidden py-0.5 pl-3.5 pr-9 active:cursor-grabbing"
         >
-          <div className="flex min-w-0 items-center gap-1.5">
-            {isDone ? (
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-            ) : null}
-            <span
-              className={cn(
-                "truncate text-xs font-semibold leading-tight",
-                isDone && "text-muted line-through",
-              )}
-            >
-              {task.title}
-            </span>
-          </div>
-          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden text-[10px] tabular-nums text-muted">
-            <span className="truncate">
-              {formatTimeOfDay(block.startMinutes)} –{" "}
-              {formatTimeOfDay(block.startMinutes + duration)}
-            </span>
-            <span className="shrink-0 text-muted/50">·</span>
-            <span className="shrink-0">{formatMinutes(duration)}</span>
-            {!compact ? (
-              <span
-                title={ENERGY_META[task.energy].label}
-                className={cn(
-                  "ml-0.5 hidden h-1.5 w-1.5 shrink-0 rounded-full lg:inline-block",
-                  ENERGY_META[task.energy].dot,
-                )}
-              />
-            ) : null}
-            {!compact ? (
-              <EnergyBadge
-                energy={task.energy}
-                compact
-                className="ml-0.5 hidden xl:inline-flex"
-              />
-            ) : null}
-          </div>
-        </div>
-
-        {/* Quick actions (hover pointer devices) */}
-        <div className="absolute right-1 top-1 z-10 hidden items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:flex">
-          {!isDone ? (
-            <button
-              type="button"
-              title="Start focus on this task"
-              aria-label={`Start focus on ${task.title}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                startFocus(task.id, "countdown");
+          {editing ? (
+            <input
+              autoFocus
+              value={titleDraft}
+              aria-label={`Edit block title for ${task.title}`}
+              onChange={(event) => setTitleDraft(event.target.value)}
+              onClick={(event) => event.stopPropagation()}
+              onPointerDown={(event) => event.stopPropagation()}
+              onDoubleClick={(event) => event.stopPropagation()}
+              onFocus={(event) => event.currentTarget.select()}
+              onBlur={commitTitle}
+              onKeyDown={(event) => {
+                event.stopPropagation();
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  commitTitle();
+                } else if (event.key === "Escape") {
+                  event.preventDefault();
+                  cancelTitle();
+                }
               }}
-              className="grid h-5 w-5 place-items-center rounded bg-surface-3/90 text-muted transition hover:bg-accent/20 hover:text-accent"
-            >
-              <Play className="h-2.5 w-2.5" fill="currentColor" />
-            </button>
+              className="w-full rounded-md border border-accent/60 bg-surface px-1.5 py-0.5 text-xs font-semibold text-fg outline-none"
+            />
+          ) : (
+            <div className="flex min-w-0 items-center gap-1.5">
+              {isDone ? (
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+              ) : null}
+              <span
+                className={cn(
+                  "truncate text-xs font-semibold leading-tight",
+                  isDone && "text-muted line-through",
+                )}
+              >
+                {task.title}
+              </span>
+            </div>
+          )}
+          {!editing ? (
+            <div className="mt-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden text-[10px] tabular-nums text-muted">
+              <span className="truncate">
+                {formatTimeOfDay(block.startMinutes)} –{" "}
+                {formatTimeOfDay(block.startMinutes + duration)}
+              </span>
+              <span className="shrink-0 text-muted/50">·</span>
+              <span className="shrink-0">{formatMinutes(duration)}</span>
+              {!compact ? (
+                <span
+                  title={ENERGY_META[task.energy].label}
+                  className={cn(
+                    "ml-0.5 hidden h-1.5 w-1.5 shrink-0 rounded-full lg:inline-block",
+                    ENERGY_META[task.energy].dot,
+                  )}
+                />
+              ) : null}
+              {!compact ? (
+                <EnergyBadge
+                  energy={task.energy}
+                  compact
+                  className="ml-0.5 hidden xl:inline-flex"
+                />
+              ) : null}
+            </div>
           ) : null}
-          <button
-            type="button"
-            title="Unschedule block"
-            aria-label={`Unschedule ${task.title}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              void unscheduleTask(task.id);
-            }}
-            className="grid h-5 w-5 place-items-center rounded bg-surface-3/90 text-muted transition hover:bg-red-500/20 hover:text-red-300"
-          >
-            <X className="h-3 w-3" />
-          </button>
         </div>
 
         {/* Touch drag handle: keeps block bodies free for scrolling the timeline. */}
@@ -273,11 +348,18 @@ function TimelineBlock({
           <span
             className={cn(
               "mb-px h-1 w-8 rounded-full transition-colors sm:h-0.5 sm:w-7",
-              resizing ? "bg-accent" : "bg-line-strong/70 group-hover:bg-line-strong",
+              resizing ? "bg-accent" : "bg-line-strong/70 group-hover/block:bg-line-strong",
             )}
           />
         </button>
       </div>
+
+      <PlannerMenu
+        label={`Options for ${task.title}`}
+        items={blockMenuItems}
+        className="absolute right-1 top-1 z-20 hidden opacity-0 transition-opacity group-focus-within/block:opacity-100 group-hover/block:opacity-100 [@media(hover:hover)]:flex"
+        buttonClassName="h-6 w-6 rounded-md bg-surface-3/90 text-muted hover:bg-surface-3 hover:text-fg"
+      />
     </div>
   );
 }
@@ -336,7 +418,7 @@ export function Timeline({ date, tasks, blocks, settings, className }: TimelineP
           <CalendarClock className="h-3.5 w-3.5 shrink-0 text-accent" />
           <span className="shrink-0 font-medium text-fg">Timeline</span>
           <span className="hidden truncate text-[11px] text-muted lg:inline">
-            Drag tasks onto a slot. Drag blocks to move. Resize from the bottom.
+            Drag tasks onto a slot. Drag blocks to move or drop them on a day. Resize from the bottom.
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-2">

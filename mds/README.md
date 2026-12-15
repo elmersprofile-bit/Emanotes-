@@ -13,6 +13,8 @@ All project documents live in `mds/`: [README](README.md), [SPEC](SPEC.md), and 
 - **Kanban board**: drag tasks between `To do`, `In progress`, and `Done`; dependencies are checked before completion.
 - **Quick add parsing**: natural-language input such as `Write report !p1 #work 90m due tomorrow 5pm ~deep`, with a live preview.
 - **Planner**: backlog and daily timeline with drag-to-schedule, resize, capacity meter, deadline badges, week day strip, jump-to-now, and one-click **Auto-plan day**.
+- **Planner tree**: a tabbed sidebar (Tree, Backlog, Due) with a navigable project → task → subtask tree built for keyboard and touch. Add tasks with quick add, edit titles inline, add subtasks, and use each node's three-dot menu to edit, open, schedule, focus, complete, or delete. Drag tasks onto timeline slots or week days.
+- **Timeline blocks**: three-dot block menu to edit the title inline, open details, start focus, add or remove 15 minutes, or unschedule; drag blocks to move them, resize from the bottom, drop them on a week day, or drop them on the sidebar to move them back to the backlog.
 - **Focus timer**: countdown, Pomodoro, and Flowtime modes with overlay, HUD, scratchpad, and variance logging.
 - **Rituals**: morning and evening planning wizards.
 - **Habits**: daily tracking, streaks, heatmaps, weekly stats, and a last-7-days quick check row.

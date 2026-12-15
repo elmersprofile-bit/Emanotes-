@@ -203,3 +203,54 @@ The UI still carried gradients, glows, boxed icons and many tiny uppercase label
   - No page errors in the checked flows.
 - Not checked: real iPad Safari hardware (home-screen install, touch drag and resize by finger), persistent storage grant in Safari, and restoring after Safari evicts site data.
 
+## 2026-12-15 — Planner as a full workspace
+
+### Why
+
+The Planner had a flat backlog list and a timeline. It did not show projects or subtasks, and users could not edit a node or open actions without leaving the view. The goal was to make the Planner feel like its own app: a tree you can navigate and edit, menus on every node, and blocks you can drag around the timeline and across days.
+
+### Planner sidebar
+
+- The left panel is now a tabbed navigator: **Tree** (all open tasks), **Backlog** (open tasks not planned for this day), and **Due** (overdue and upcoming deadlines), each with a count.
+- **Tree**: group rows for each project (with its color dot) plus a "No project" group. Tasks nest under their group and subtasks nest without limit under their tasks. Each row shows a priority dot, completion check, subtask progress, and a time chip when scheduled for the day (or a day chip when scheduled elsewhere).
+- Quick add form at the top of the tree parses natural-language input (`!p1`, `#tag`, `45m`, `due …`, `~deep`) and adds the task to "No project".
+- **Edit in place**: choose "Edit title" from the three-dot menu, double-click a title, or press F2. Enter or blur saves, Escape cancels. Titles can wrap to two lines.
+- **Three-dot menus**: task menu has Edit title, Open details, Add subtask, Start focus, Schedule at next slot / Move to this day / Unschedule, Mark complete, and Delete task. Subtask menu has Edit title, Mark done / not done, Add nested subtask, Open parent task, and Delete subtask. Project menu has New task in project and Collapse/Expand project. Inline add-subtask input supports Enter to add and Escape to cancel.
+- Clicking a task or subtask opens the task drawer; the check buttons complete the task or subtask (with the dependency guard and a toast when blocked).
+- **Keyboard tree**: one tab stop enters the tree, then Up/Down, Home/End move between visible rows, Left/Right collapse and expand, Enter/Space opens or toggles, and F2 edits.
+- **Drag from the tree**: task rows have a grip handle. Drag a task onto a timeline slot (schedules at that time), onto a week day button (schedules in the next free slot on that day), or onto a backlog card (reorders the backlog).
+
+### Timeline and week strip
+
+- Each timeline block has a hidden-until-hover three-dot menu for pointer devices: Edit title (inline input on the block), Open task details, Start focus, Add 15 min, Remove 15 min, and Unschedule. The old Play and X hover icons are replaced by this menu.
+- Blocks can still be dragged by the body (mouse) or the grip (touch) to move around the timeline, and resized from the bottom; the resize grip uses the block group so the dot still highlights on hover.
+- Week day buttons are drop targets: drop a block on a day to move it there at the same start time, or drop a backlog or tree task on a day to schedule it in that day's next free slot. Drop target highlight shows while hovering.
+- While dragging a block, the sidebar shows a "Drop here to unschedule the block" target at the top. Dropping a block there, or on a backlog card, moves the task back to the backlog and shows a toast.
+- Timeline hint text now mentions moving blocks and dropping them on a day.
+
+### Mobile and tablet
+
+- The outer Planner tabs below `lg` are now Plan and Timeline; the sidebar keeps its inner Tree, Backlog and Due tabs.
+- Scheduling from the tree menu switches to the Timeline pane on small screens.
+
+### Docs
+
+- README feature list updated for the Planner tree and timeline block menu.
+
+### Verification
+
+- `npx tsc --noEmit --incremental false` passes.
+- `npm run build` passes.
+- Preview browser checks at 1180×820, 820×1180 and 390×844:
+  - Fresh load opened Planner with Tree / Backlog / Due tabs and a "No project" group holding the open tasks, with 5:45 PM and 6:45 PM chips on scheduled tasks.
+  - Task three-dot menu listed all items; Edit title renamed the task inline and saved to the local copy. Add subtask, nested subtask, subtask rename, mark done and delete subtask all saved correctly.
+  - Quick add `Plan weekly review !p1 45m` created a P1 task in the tree. Backlog and Due tabs showed the right lists.
+  - Keyboard: Tab focus moved into the tree; Up/Down moved between rows across levels; Left collapsed a task with subtasks and hid its child; Right expanded it again.
+  - Project flow: created "Launch website" in the Tasks Projects dialog; Planner showed the project group with "No open tasks.", its menu listed New task in project and Collapse project, and the new task opened in the drawer, was renamed to "Design landing page", saved with the project, and showed under the group. Collapsing and expanding the group worked.
+  - Timeline block hover menu listed Edit title, Open task details, Start focus, Add 15 min, Remove 15 min and Unschedule. Add 15 min changed the block from 45 to 60 minutes; Remove 15 min changed it back to 45; Edit title renamed the task and the block; Open task details opened the drawer with the new title in the title field; Unschedule removed the block.
+  - Dragging a tree task onto a timeline slot created a block at the slot and showed the time chip in the tree. Dragging a tree task onto Wednesday scheduled it on that day's first free slot. Dragging a block moved it to a new start time. Dragging a block onto Friday moved it to that date. Dragging a block over the sidebar showed the drop target; dropping it removed the block, showed the toast and cleared the tree chip.
+  - iPad portrait (820×1180): Plan/Timeline outer tabs, inner Tree/Backlog/Due tabs, tree rows readable and touch-sized, Timeline pane rendered, no horizontal overflow.
+  - Phone (390×844): no horizontal page or sidebar overflow; tree, quick add and all three inner tabs fit.
+  - No page errors in the checked flows.
+- Not checked: real finger drag and drop on iPad or phone hardware; the pointer-only block menu on touch devices (tree menus and the task drawer cover touch editing); dragging a task from the tree onto an open backlog card to reorder (same handler as backlog cards, not exercised by mouse).
+

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Emanotes</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h1>Emanotes</h1>
+        <button id="new-note" class="btn-primary" type="button">+ New note</button>
+      </div>
+      <ul id="note-list" class="note-list" aria-label="Notes"></ul>
+    </aside>
+
+    <main class="editor">
+      <div id="empty-state" class="empty-state">
+        <p>No note is open.</p>
+        <p class="muted">Pick a note from the list, or create a new one.</p>
+      </div>
+
+      <form id="editor-form" class="editor-form" hidden>
+        <input id="note-title" class="title-input" type="text" placeholder="Note title" aria-label="Note title" autocomplete="off">
+        <textarea id="note-body" class="body-input" placeholder="Write your note..." aria-label="Note body"></textarea>
+        <div class="editor-footer">
+          <span id="note-status" class="status muted" aria-live="polite"></span>
+          <button id="delete-note" class="btn-danger" type="button">Delete</button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -265,7 +265,7 @@ export function NotesView() {
                   }
                   placeholder="Note title"
                   aria-label="Note title"
-                  className="min-w-0 flex-1 bg-transparent text-xl font-bold tracking-tight text-fg outline-none placeholder:text-muted sm:text-2xl"
+                  className="min-w-0 flex-1 rounded-lg bg-transparent text-xl font-bold tracking-tight text-fg outline-none placeholder:text-muted focus-visible:outline-none sm:text-2xl"
                 />
                 {selectedNote.isDaily ? (
                   <button

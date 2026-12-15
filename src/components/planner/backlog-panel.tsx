@@ -262,9 +262,9 @@ export function BacklogPanel({
   const pinnedSet = new Set(topThreeIds);
 
   return (
-    <aside
+            <aside
       className={cn(
-        "min-h-0 w-full shrink-0 flex-col border-r border-line bg-surface/50 md:w-[300px] xl:w-[360px]",
+        "min-h-0 w-full shrink-0 flex-col border-r border-line/70 bg-surface/30 md:w-[300px] xl:w-[360px]",
         className ?? "flex",
       )}
     >
@@ -284,13 +284,13 @@ export function BacklogPanel({
           <div className="px-3 py-2.5">
             {backlog.length === 0 ? (
               <p className="rounded-xl border border-dashed border-line px-3 py-5 text-center text-xs leading-relaxed text-muted">
-                Backlog is clear — drag work here or create a task with New task.
+                Nothing in the backlog. Add a task with New task at the top.
               </p>
             ) : (
               <>
                 <p className="mb-2 px-1 text-[11px] leading-snug text-muted/80">
-                  Drag a task onto the timeline. On touch screens, tap the calendar
-                  icon to schedule it in the next free slot.
+                  Drag a task to the timeline, or tap the calendar icon to schedule
+                  it in the next free slot.
                 </p>
                 <SortableContext
                   items={backlog.map((t) => t.id)}

@@ -74,6 +74,8 @@ export interface AppState {
   deleteProject: (id: string) => Promise<void>;
 
   updateSettings: (patch: Partial<Settings>) => Promise<void>;
+  /** Add a few real starter tasks, blocks and habits for a new user. */
+  seedStarterData: () => Promise<void>;
 
   recordFocusSession: (session: FocusSession, minutes: number) => Promise<void>;
 
@@ -85,6 +87,12 @@ export interface AppState {
 
 function nowIso(): string {
   return new Date().toISOString();
+}
+
+/** ISO timestamp for a local date key plus a day offset and a local time. */
+function addDaysIso(baseKey: string, days: number, hours: number, minutes: number): string {
+  const [year, month, day] = baseKey.split("-").map(Number);
+  return new Date(year, month - 1, day + days, hours, minutes, 0, 0).toISOString();
 }
 
 export const useAppStore = create<AppState>()((set, get) => ({
@@ -116,7 +124,19 @@ export const useAppStore = create<AppState>()((set, get) => ({
           db.settings.toArray(),
         ]);
       const stored = settingsRows.find((r) => r.key === "app")?.value;
-      const settings: Settings = stored ? { ...DEFAULT_SETTINGS, ...stored } : DEFAULT_SETTINGS;
+      const settings: Settings = stored
+        ? { ...DEFAULT_SETTINGS, ...stored }
+        : { ...DEFAULT_SETTINGS };
+      // Existing workspaces that predate the welcome guide skip onboarding.
+      const hasWorkspaceData =
+        tasks.length > 0 ||
+        habits.length > 0 ||
+        projects.length > 0 ||
+        notes.some((n) => !n.isDaily);
+      if (stored && stored.onboarded === undefined && hasWorkspaceData) {
+        settings.onboarded = true;
+        settings.checklistDismissed = true;
+      }
       set({
         tasks,
         blocks,
@@ -730,6 +750,89 @@ export const useAppStore = create<AppState>()((set, get) => ({
     await getDB().settings.put({ key: "app", value: settings });
   },
 
+  seedStarterData: async () => {
+    const state = get();
+    const today = toDateKey(new Date());
+    if (state.tasks.length > 0 || state.habits.length > 0) {
+      await get().updateSettings({ onboarded: true });
+      return;
+    }
+
+    const now = new Date();
+    const slot = state.settings.slotMinutes;
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const dayStart = state.settings.dayStartMinutes;
+    const dayEnd = state.settings.dayEndMinutes;
+    let cursor = Math.max(
+      dayStart,
+      Math.ceil((nowMinutes + 5) / slot) * slot,
+    );
+    const place = (durationMinutes: number): number | null => {
+      const start = Math.ceil(cursor / slot) * slot;
+      if (start + durationMinutes > dayEnd) return null;
+      cursor = start + durationMinutes + slot;
+      return start;
+    };
+
+    const todayAt = (hours: number, minutes = 0): string => {
+      const d = new Date(now);
+      d.setHours(hours, minutes, 0, 0);
+      return d.toISOString();
+    };
+    const firstDeadline =
+      now.getHours() < 16 ? todayAt(17, 0) : addDaysIso(today, 1, 12, 0);
+
+    const focusTask = await get().addTask({
+      title: "Write a short project update",
+      estimateMinutes: 45,
+      priority: "P1",
+      energy: "deep",
+      tags: ["work"],
+      deadline: firstDeadline,
+      notes:
+        "<p>Keep it short: what moved forward, what is blocked, and the next step.</p>",
+    });
+    const adminTask = await get().addTask({
+      title: "Clear inbox and reply to key emails",
+      estimateMinutes: 30,
+      priority: "P2",
+      energy: "medium",
+      tags: ["admin"],
+    });
+    await get().addTask({
+      title: "Read 10 pages of a book",
+      estimateMinutes: 20,
+      priority: "P3",
+      energy: "low",
+      tags: ["personal"],
+    });
+
+    const focusStart = place(45);
+    if (focusStart !== null) {
+      await get().scheduleTask(focusTask.id, today, focusStart);
+    }
+    const adminStart = place(30);
+    if (adminStart !== null) {
+      await get().scheduleTask(adminTask.id, today, adminStart);
+    }
+
+    await get().addHabit({
+      name: "Drink 2L of water",
+      color: "#34d399",
+      schedule: [0, 1, 2, 3, 4, 5, 6],
+    });
+    await get().addHabit({
+      name: "10-minute walk",
+      color: "#60a5fa",
+      schedule: [0, 1, 2, 3, 4, 5, 6],
+    });
+
+    await get().saveDailyLog(today, {
+      topThree: [focusTask.id, adminTask.id],
+    });
+    await get().updateSettings({ onboarded: true, checklistDismissed: false });
+  },
+
   // ---------------------------------------------------------------- Focus
   recordFocusSession: async (session, minutes) => {
     const state = get();
@@ -812,6 +915,14 @@ export const useAppStore = create<AppState>()((set, get) => ({
       const settings: Settings = { ...DEFAULT_SETTINGS, ...storedSettings };
       if (settings.slotMinutes !== 15 && settings.slotMinutes !== 30) {
         settings.slotMinutes = DEFAULT_SETTINGS.slotMinutes;
+      }
+      // Backups from older versions do not carry onboarding flags.
+      if (
+        storedSettings.onboarded === undefined &&
+        (tasks.length > 0 || habits.length > 0 || notes.some((n) => !n.isDaily))
+      ) {
+        settings.onboarded = true;
+        settings.checklistDismissed = true;
       }
 
       const db = getDB();

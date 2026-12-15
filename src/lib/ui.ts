@@ -192,12 +192,12 @@ export interface ViewMeta {
 }
 
 export const VIEWS: ViewMeta[] = [
-  { id: "today", label: "Today", shortLabel: "Today", shortcut: "1", hint: "Daily dashboard & top 3" },
-  { id: "planner", label: "Planner", shortLabel: "Planner", shortcut: "2", hint: "Timeline & backlog" },
-  { id: "tasks", label: "Tasks", shortLabel: "Tasks", shortcut: "3", hint: "Task engine, board & matrix" },
-  { id: "notes", label: "Notes", shortLabel: "Notes", shortcut: "4", hint: "Knowledge vault" },
-  { id: "habits", label: "Habits", shortLabel: "Habits", shortcut: "5", hint: "Streaks & heatmaps" },
-  { id: "analytics", label: "Analytics", shortLabel: "Stats", shortcut: "6", hint: "Discipline & focus" },
+  { id: "today", label: "Today", shortLabel: "Today", shortcut: "1", hint: "Your day at a glance" },
+  { id: "planner", label: "Planner", shortLabel: "Planner", shortcut: "2", hint: "Plan your day in blocks" },
+  { id: "tasks", label: "Tasks", shortLabel: "Tasks", shortcut: "3", hint: "List, board and matrix" },
+  { id: "notes", label: "Notes", shortLabel: "Notes", shortcut: "4", hint: "Your private notes" },
+  { id: "habits", label: "Habits", shortLabel: "Habits", shortcut: "5", hint: "Daily habits and streaks" },
+  { id: "analytics", label: "Analytics", shortLabel: "Stats", shortcut: "6", hint: "Progress and focus" },
 ];
 
 export const DAY_NAMES_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

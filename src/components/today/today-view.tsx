@@ -20,6 +20,7 @@ import {
   Target,
   Timer,
 } from "lucide-react";
+import { GettingStarted } from "@/components/onboarding/getting-started";
 import { DeadlineBadge } from "@/components/ui/deadline-badge";
 import { PriorityBadge } from "@/components/ui/badges";
 import { ProgressRing } from "@/components/ui/progress-ring";
@@ -68,7 +69,7 @@ function StatCard({
   return (
     <div className="card card-hover p-3 sm:p-3.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+        <span className="truncate text-[11px] font-medium text-muted">
           {label}
         </span>
         <span
@@ -124,6 +125,7 @@ export function TodayView() {
   const habitChecks = useAppStore((s) => s.habitChecks);
   const dailyLogs = useAppStore((s) => s.dailyLogs);
   const sessions = useAppStore((s) => s.sessions);
+  const notes = useAppStore((s) => s.notes);
   const settings = useAppStore((s) => s.settings);
   const addTask = useAppStore((s) => s.addTask);
   const toggleTask = useAppStore((s) => s.toggleTask);
@@ -320,6 +322,13 @@ export function TodayView() {
     summaryBits.push("no blocks scheduled yet");
   }
 
+  const isBlank =
+    tasks.length === 0 &&
+    habits.length === 0 &&
+    blocks.length === 0 &&
+    sessions.length === 0 &&
+    !notes.some((note) => !note.isDaily);
+
   return (
     <div className="scroll-thin h-full overflow-y-auto">
       <div className="mx-auto max-w-6xl space-y-4 p-3 pb-10 sm:space-y-5 sm:p-6">
@@ -327,16 +336,18 @@ export function TodayView() {
         <section className="panel-hero fade-up relative overflow-hidden rounded-2xl p-4 sm:p-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-accent">
                 <Sparkles className="h-3.5 w-3.5" />
-                Daily overview
+                {formatLongDate(today)}
               </div>
-              <h1 className="mt-1.5 text-2xl font-bold tracking-tight sm:text-3xl">
+              <h1 className="mt-2 text-[26px] font-semibold leading-tight tracking-tight sm:text-[32px]">
                 {greetingForHour(now.getHours())}
                 <span className="text-gradient">.</span>
               </h1>
-              <p className="mt-1 text-sm text-muted">
-                {formatLongDate(today)} · {summaryBits.join(" · ")}
+              <p className="mt-1.5 text-sm text-muted">
+                {isBlank
+                  ? "Start with one small task. Everything else can wait."
+                  : summaryBits.join(" · ")}
               </p>
 
               <form onSubmit={(e) => void handleCapture(e)} className="mt-4 max-w-2xl">
@@ -346,7 +357,7 @@ export function TodayView() {
                     <input
                       value={capture}
                       onChange={(e) => setCapture(e.target.value)}
-                      placeholder='Quick capture — "Write report !p1 #work 45m due 5pm"'
+                      placeholder='Quick capture — try "Write report !p1 45m due 5pm"'
                       aria-label="Quick capture a task"
                       className="h-11 w-full rounded-xl border border-line bg-surface-2/90 pl-9 pr-3 text-sm text-fg placeholder:text-muted outline-none transition focus:border-accent/60 focus:ring-2 focus:ring-accent/20"
                     />
@@ -355,7 +366,7 @@ export function TodayView() {
                     type="submit"
                     disabled={!capture.trim()}
                     aria-label="Add task"
-                    className="press inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-semibold text-black shadow-lg shadow-accent/20 transition hover:bg-accent-strong disabled:shadow-none sm:px-4"
+                    className="press btn-primary inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-black transition hover:brightness-105 disabled:shadow-none sm:px-4"
                   >
                     <Plus className="h-4 w-4" />
                     <span className="hidden sm:inline">Add task</span>
@@ -377,12 +388,25 @@ export function TodayView() {
                       <DeadlineBadge deadline={captureDraft.deadline} />
                     ) : null}
                   </div>
-                ) : null}
+                ) : (
+                  <p className="mt-2 hidden text-[11px] text-muted sm:block">
+                    Plain words work. Add{" "}
+                    <code className="rounded bg-surface-3 px-1 py-0.5 text-[10px] text-fg">!p1</code>{" "}
+                    for priority,{" "}
+                    <code className="rounded bg-surface-3 px-1 py-0.5 text-[10px] text-fg">#work</code>{" "}
+                    for a tag,{" "}
+                    <code className="rounded bg-surface-3 px-1 py-0.5 text-[10px] text-fg">45m</code>{" "}
+                    for time, or{" "}
+                    <code className="rounded bg-surface-3 px-1 py-0.5 text-[10px] text-fg">due 5pm</code>{" "}
+                    for a deadline.
+                  </p>
+                )}
               </form>
             </div>
 
             {/* Discipline ring */}
-            <div className="flex shrink-0 items-center gap-4 rounded-2xl border border-line bg-surface/70 p-4 lg:w-[280px]">
+            {!isBlank ? (
+            <div className="flex shrink-0 items-center gap-4 rounded-2xl border border-line bg-surface/60 p-4 lg:w-[280px]">
               <ProgressRing
                 value={breakdown.hasData ? breakdown.score / 100 : 0}
                 size={92}
@@ -407,15 +431,22 @@ export function TodayView() {
                   {breakdown.hasData ? tone.label : "No data yet"}
                 </div>
                 <p className="mt-1 text-[11px] leading-snug text-muted">
-                  {breakdown.hasData
-                    ? "Built from tasks, blocks, habits and deadlines."
-                    : "Schedule a block or check a habit to start your score."}
+                  {!breakdown.hasData
+                    ? "Schedule a block or check a habit to start your score."
+                    : breakdown.score === 0
+                      ? "Complete a task or a habit to raise your score."
+                      : "Built from tasks, blocks, habits and deadlines."}
                 </p>
               </div>
             </div>
+            ) : null}
           </div>
         </section>
 
+        <GettingStarted />
+
+        {!isBlank ? (
+          <>
         {/* Stats */}
         <div className="fade-up grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
           <StatCard
@@ -459,7 +490,7 @@ export function TodayView() {
             <section className="card fade-up p-4">
               <CardHeader
                 icon={<Target className="h-3.5 w-3.5" />}
-                title="Top 3 non-negotiables"
+                title="Today's top 3"
                 badge={
                   <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-muted">
                     {doneTop}/{topThreeTasks.length}
@@ -936,11 +967,18 @@ export function TodayView() {
 
             {/* Discipline breakdown */}
             {breakdown.hasData ? (
-              <section className="card fade-up p-4">
-                <CardHeader
-                  icon={<Target className="h-3.5 w-3.5" />}
-                  title="Score breakdown"
-                />
+              <details className="card fade-up group p-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+                  <span className="flex items-center gap-2 text-sm font-semibold">
+                    <span className="grid h-7 w-7 place-items-center rounded-lg bg-surface-3 text-accent">
+                      <Target className="h-3.5 w-3.5" />
+                    </span>
+                    Why this score?
+                  </span>
+                  <span className="text-[11px] text-muted transition group-open:rotate-180">
+                    ▾
+                  </span>
+                </summary>
                 <ul className="mt-3 space-y-2.5">
                   {breakdown.components
                     .filter((component) => component.value !== null)
@@ -963,7 +1001,7 @@ export function TodayView() {
                       );
                     })}
                 </ul>
-              </section>
+              </details>
             ) : null}
 
             {/* Daily journal */}
@@ -986,6 +1024,8 @@ export function TodayView() {
             </section>
           </div>
         </div>
+          </>
+        ) : null}
       </div>
     </div>
   );

@@ -260,7 +260,7 @@ export function scoreTone(score: number): { text: string; bg: string; ring: stri
     return { text: "text-teal-300", bg: "bg-teal-500/10", ring: "border-teal-500/40", label: "Solid" };
   }
   if (score >= 50) {
-    return { text: "text-amber-400", bg: "bg-amber-500/10", ring: "border-amber-500/40", label: "Shaky" };
+    return { text: "text-amber-400", bg: "bg-amber-500/10", ring: "border-amber-500/40", label: "Steady" };
   }
-  return { text: "text-red-400", bg: "bg-red-500/10", ring: "border-red-500/40", label: "Off track" };
+  return { text: "text-rose-300", bg: "bg-rose-500/10", ring: "border-rose-500/40", label: "Building" };
 }

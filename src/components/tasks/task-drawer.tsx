@@ -1,7 +1,16 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Check, Coffee, Hourglass, RotateCcw, Timer, Trash2, X } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Coffee,
+  Hourglass,
+  RotateCcw,
+  Timer,
+  Trash2,
+  X,
+} from "lucide-react";
 import { RichTextEditor } from "@/components/editor/rich-text-editor";
 import { BacklinksPanel } from "@/components/notes/backlinks-panel";
 import { DeadlineBadge } from "@/components/ui/deadline-badge";
@@ -80,6 +89,9 @@ function TaskDrawerBody({ task }: { task: Task }) {
 
   const now = useNow(30000);
   const [tagInput, setTagInput] = useState("");
+  const [advancedOpen, setAdvancedOpen] = useState(
+    task.blockedBy.length > 0 || task.recurrence !== null,
+  );
 
   const done = task.status === "done";
   const blocked = !done && isTaskBlocked(task, tasks);
@@ -189,7 +201,7 @@ function TaskDrawerBody({ task }: { task: Task }) {
           onChange={(e) => void updateTask(task.id, { title: e.target.value })}
           placeholder="Untitled task"
           aria-label="Task title"
-          className="w-full bg-transparent text-base font-semibold text-fg outline-none placeholder:text-muted sm:text-lg"
+          className="w-full rounded-lg bg-transparent text-base font-semibold text-fg outline-none placeholder:text-muted focus-visible:outline-none sm:text-lg"
         />
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
           <span
@@ -246,7 +258,7 @@ function TaskDrawerBody({ task }: { task: Task }) {
 
       {/* Scrollable body */}
       <div className="scroll-thin min-h-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-5">
-        <Section title="Attributes">
+        <Section title="Basics">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Priority">
               <select
@@ -387,6 +399,35 @@ function TaskDrawerBody({ task }: { task: Task }) {
           </div>
         </Section>
 
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={() => setAdvancedOpen((open) => !open)}
+            aria-expanded={advancedOpen}
+            className="flex w-full items-center justify-between gap-2 rounded-xl border border-line bg-surface-2/50 px-3 py-2.5 text-xs font-medium text-muted transition hover:border-line-strong hover:text-fg"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <ChevronDown
+                className={cn("h-4 w-4 shrink-0 transition", advancedOpen && "rotate-180")}
+              />
+              <span className="truncate text-fg">More options</span>
+              {!advancedOpen && (task.blockedBy.length > 0 || task.recurrence) ? (
+                <span className="truncate rounded-full bg-surface-3 px-2 py-0.5 text-[10px] text-fg">
+                  {task.blockedBy.length > 0 && task.recurrence
+                    ? "Dependencies · Repeats"
+                    : task.blockedBy.length > 0
+                      ? "Dependencies"
+                      : "Repeats"}
+                </span>
+              ) : null}
+            </span>
+            <span className="shrink-0 text-[11px] text-muted">
+              {advancedOpen ? "Hide" : "Blocking, repeat"}
+            </span>
+          </button>
+
+          {advancedOpen ? (
+            <div className="space-y-6">
         <Section title="Dependencies" hint={blocked ? "Blocked by open work" : undefined}>
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -600,12 +641,15 @@ function TaskDrawerBody({ task }: { task: Task }) {
               </>
             ) : (
               <p className="text-[11px] text-muted">
-                Turn on recurrence for discipline tasks such as “Every weekday at
+                Turn on recurrence for routine tasks such as “Every weekday at
                 06:00” or “Every 3 days after completion”.
               </p>
             )}
           </div>
         </Section>
+            </div>
+          ) : null}
+        </div>
 
         <Section
           title="Subtasks"
@@ -637,7 +681,7 @@ function TaskDrawerBody({ task }: { task: Task }) {
         className="flex shrink-0 items-center justify-between gap-3 border-t border-line p-3 sm:p-4"
         style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
       >
-        <div className="hidden min-w-0 text-[11px] leading-4 text-muted sm:block">
+        <div             className="hidden min-w-0 text-[11px] leading-4 text-muted lg:block">
           <p>Created {formatDateTime(task.createdAt)}</p>
           <p>Updated {formatDateTime(task.updatedAt)}</p>
         </div>

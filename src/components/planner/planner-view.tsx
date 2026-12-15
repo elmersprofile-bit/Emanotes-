@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -12,7 +12,17 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
-import { ChevronLeft, ChevronRight, Gauge, Moon, Sparkles, Sunrise } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Gauge,
+  ListTodo,
+  Moon,
+  MoreHorizontal,
+  Sparkles,
+  Sunrise,
+} from "lucide-react";
 import { BacklogPanel } from "./backlog-panel";
 import { Timeline } from "./timeline";
 import type { ActiveDrag, PlannerDragData } from "./types";
@@ -54,9 +64,9 @@ function CapacityMeter({
   return (
     <div className="mt-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]">
-        <span className="flex items-center gap-1.5 font-semibold uppercase tracking-wider text-muted">
+        <span className="flex items-center gap-1.5 font-medium text-muted">
           <Gauge className="h-3.5 w-3.5" />
-          Capacity &amp; realism
+          Day capacity
         </span>
         <span
           className={cn(
@@ -66,7 +76,7 @@ function CapacityMeter({
         >
           {formatMinutes(planned)} planned{" "}
           <span className="font-normal text-muted">
-            / {formatMinutes(available)} available waking hours
+            of {formatMinutes(available)} waking hours
           </span>
           {over ? (
             <span className="ml-2 inline-block rounded border border-red-500/40 bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-300">
@@ -142,12 +152,33 @@ export function PlannerView() {
   const setSelectedDate = useUiStore((s) => s.setSelectedDate);
   const setMorningOpen = useUiStore((s) => s.setMorningOpen);
   const setEveningOpen = useUiStore((s) => s.setEveningOpen);
+  const setView = useUiStore((s) => s.setView);
   const showToast = useUiStore((s) => s.showToast);
 
   const now = useNow(30000);
   const [activeDrag, setActiveDrag] = useState<ActiveDrag | null>(null);
   const [mobilePane, setMobilePane] = useState<"backlog" | "timeline">("backlog");
   const [autoPlanning, setAutoPlanning] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -281,16 +312,16 @@ export function PlannerView() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="shrink-0 border-b border-line/80 bg-surface/70 px-3 py-3 backdrop-blur-xl sm:px-4 sm:py-3.5 xl:px-6">
+      <header className="relative z-30 shrink-0 border-b border-line/70 bg-bg/40 px-3 py-3 backdrop-blur-xl sm:px-4 sm:py-3.5 xl:px-6">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex shrink-0 items-center rounded-lg border border-line bg-surface-2">
+            <div className="flex shrink-0 items-center rounded-xl border border-line bg-surface-2/70">
               <button
                 type="button"
                 aria-label="Previous day"
                 title="Previous day"
                 onClick={() => setSelectedDate(addDaysKey(selectedDate, -1))}
-                className="grid h-10 w-9 place-items-center rounded-l-lg text-muted transition hover:bg-surface-3 hover:text-fg sm:h-8 sm:w-8"
+                className="grid h-10 w-9 place-items-center rounded-l-xl text-muted transition hover:bg-surface-3 hover:text-fg sm:h-9 sm:w-8"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -310,96 +341,123 @@ export function PlannerView() {
                 aria-label="Next day"
                 title="Next day"
                 onClick={() => setSelectedDate(addDaysKey(selectedDate, 1))}
-                className="grid h-10 w-9 place-items-center rounded-r-lg text-muted transition hover:bg-surface-3 hover:text-fg sm:h-8 sm:w-8"
+                className="grid h-10 w-9 place-items-center rounded-r-xl text-muted transition hover:bg-surface-3 hover:text-fg sm:h-9 sm:w-8"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
             <div className="min-w-0">
-              <h2 className="truncate text-base font-semibold leading-tight xl:text-lg">
+              <h1 className="truncate text-base font-semibold leading-tight xl:text-lg">
                 {formatLongDate(selectedDate)}
-              </h2>
-              <p className="hidden text-[11px] text-muted sm:block">Daily time-blocking planner</p>
+              </h1>
+              <p className="hidden text-[11px] text-muted sm:block">
+                Drag tasks to plan your day
+              </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => void handleAutoPlan()}
               disabled={autoPlanning || backlog.length === 0}
               title="Fill free slots with the highest-priority backlog tasks"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 px-2.5 py-2 text-xs font-semibold text-accent transition hover:bg-accent/15 disabled:opacity-40 sm:py-1.5"
+              className="press btn-primary inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-black transition hover:brightness-105 disabled:opacity-40 sm:h-9"
             >
               <Sparkles className={cn("h-3.5 w-3.5", autoPlanning && "animate-pulse")} />
               <span className="hidden sm:inline">Auto-plan day</span>
               <span className="sm:hidden">Auto-plan</span>
             </button>
-            <div
-              role="group"
-              aria-label="Timeline slot size"
-              className="flex items-center rounded-lg border border-line bg-surface-2 p-0.5 text-xs"
-            >
-              {([15, 30] as const).map((slot) => (
-                <button
-                  key={slot}
-                  type="button"
-                  onClick={() => void updateSettings({ slotMinutes: slot })}
-                  className={cn(
-                    "rounded-md px-2.5 py-1.5 font-medium transition sm:px-2 sm:py-1",
-                    settings.slotMinutes === slot
-                      ? "bg-surface-3 text-fg shadow-sm"
-                      : "text-muted hover:text-fg",
-                  )}
+
+            <div className="relative" ref={menuRef}>
+              <button
+                type="button"
+                onClick={() => setMenuOpen((open) => !open)}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                aria-label="More planner options"
+                title="More options"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface-2/60 px-2.5 text-xs font-medium text-fg transition hover:border-line-strong sm:h-9"
+              >
+                <MoreHorizontal className="h-4 w-4" />
+                <span className="hidden sm:inline">More</span>
+              </button>
+              {menuOpen ? (
+                <div
+                  role="menu"
+                  className="content-anim absolute right-0 top-[calc(100%+0.4rem)] z-40 w-60 rounded-xl border border-line-strong bg-surface p-1.5 shadow-2xl shadow-black/60"
                 >
-                  {slot}m
-                </button>
-              ))}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setMorningOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs text-fg transition hover:bg-surface-2"
+                    >
+                      <Sunrise className="h-3.5 w-3.5 text-amber-300" />
+                      <span className="flex-1">Morning plan</span>
+                      {todayLog.morningPlanDone ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      ) : null}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setEveningOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs text-fg transition hover:bg-surface-2"
+                    >
+                      <Moon className="h-3.5 w-3.5 text-indigo-300" />
+                      <span className="flex-1">Evening shutdown</span>
+                      {todayLog.eveningShutdownDone ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      ) : null}
+                    </button>
+                    <div className="my-1.5 border-t border-line" />
+                    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
+                      <span className="text-[11px] text-muted">Timeline slot</span>
+                      <div
+                        role="group"
+                        aria-label="Timeline slot size"
+                        className="flex items-center rounded-lg border border-line bg-surface-2 p-0.5 text-[11px]"
+                      >
+                        {([15, 30] as const).map((slot) => (
+                          <button
+                            key={slot}
+                            type="button"
+                            onClick={() => void updateSettings({ slotMinutes: slot })}
+                            className={cn(
+                              "rounded-md px-2 py-1 font-medium transition",
+                              settings.slotMinutes === slot
+                                ? "bg-surface-3 text-fg"
+                                : "text-muted hover:text-fg",
+                            )}
+                          >
+                            {slot}m
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="my-1.5 border-t border-line" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setView("tasks");
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs text-fg transition hover:bg-surface-2"
+                    >
+                      <ListTodo className="h-3.5 w-3.5 text-muted" />
+                      Open task list
+                    </button>
+                </div>
+              ) : null}
             </div>
-
-            <button
-              type="button"
-              onClick={() => setMorningOpen(true)}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition sm:py-1.5",
-                todayLog.morningPlanDone
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/15"
-                  : "border-line bg-surface-2 text-fg hover:bg-surface-3",
-              )}
-              title="Morning planning ritual: review, deadlines, top 3"
-            >
-              <Sunrise className="h-3.5 w-3.5" />
-              <span className="sm:hidden">Morning</span>
-              <span className="hidden sm:inline">Morning plan</span>
-              {todayLog.morningPlanDone ? (
-                <span
-                  aria-label="Done today"
-                  className="h-1.5 w-1.5 rounded-full bg-emerald-400"
-                />
-              ) : null}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setEveningOpen(true)}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition sm:py-1.5",
-                todayLog.eveningShutdownDone
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/15"
-                  : "border-line bg-surface-2 text-fg hover:bg-surface-3",
-              )}
-              title="Evening shutdown ritual: review, hours, reflection"
-            >
-              <Moon className="h-3.5 w-3.5" />
-              <span className="sm:hidden">Evening</span>
-              <span className="hidden sm:inline">Evening shutdown</span>
-              {todayLog.eveningShutdownDone ? (
-                <span
-                  aria-label="Done today"
-                  className="h-1.5 w-1.5 rounded-full bg-emerald-400"
-                />
-              ) : null}
-            </button>
           </div>
         </div>
 
@@ -420,10 +478,10 @@ export function PlannerView() {
                 className={cn(
                   "relative flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl border text-[10px] transition sm:max-w-14",
                   active
-                    ? "border-accent/60 bg-accent/10 text-accent shadow-[0_0_24px_-12px_var(--color-accent)]"
+                    ? "border-accent/60 bg-accent/10 text-accent"
                     : day.key === today
-                      ? "border-line-strong bg-surface-2 text-fg"
-                      : "border-line/60 bg-surface-2/40 text-muted hover:border-line-strong hover:bg-surface-2 hover:text-fg",
+                      ? "border-line-strong bg-surface-2/70 text-fg"
+                      : "border-line/60 bg-surface-2/30 text-muted hover:border-line-strong hover:bg-surface-2 hover:text-fg",
                 )}
               >
                 <span className="font-semibold uppercase leading-none opacity-70">
@@ -450,7 +508,7 @@ export function PlannerView() {
       <div
         role="tablist"
         aria-label="Planner panels"
-        className="flex shrink-0 gap-1 border-b border-line bg-surface px-3 py-2 md:hidden"
+        className="flex shrink-0 gap-1 border-b border-line bg-bg/40 px-3 py-2 md:hidden"
       >
         <button
           type="button"
@@ -465,7 +523,7 @@ export function PlannerView() {
           )}
         >
           Backlog
-          <span className="rounded-full bg-surface-3 px-1.5 py-0.5 text-[10px] tabular-nums text-muted">
+          <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] tabular-nums text-muted">
             {backlog.length}
           </span>
         </button>
@@ -482,7 +540,7 @@ export function PlannerView() {
           )}
         >
           Timeline
-          <span className="rounded-full bg-surface-3 px-1.5 py-0.5 text-[10px] tabular-nums text-muted">
+          <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] tabular-nums text-muted">
             {blocks.filter((b) => b.date === selectedDate).length}
           </span>
         </button>

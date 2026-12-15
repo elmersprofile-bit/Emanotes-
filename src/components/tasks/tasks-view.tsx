@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import {
   CalendarPlus,
   Check,
@@ -15,11 +15,12 @@ import {
   Plus,
   Repeat,
   Search,
+  SlidersHorizontal,
   Timer,
   X,
 } from "lucide-react";
 import { DeadlineBadge } from "@/components/ui/deadline-badge";
-import { EnergyBadge, PriorityBadge, TagChip } from "@/components/ui/badges";
+import { PriorityBadge, TagChip } from "@/components/ui/badges";
 import { useNow } from "@/hooks/use-now";
 import { formatDateTime, todayKey } from "@/lib/dates";
 import { scheduleTaskAtNextSlot, startFocus } from "@/lib/focus-actions";
@@ -64,7 +65,7 @@ function sortTaskList(tasks: Task[], sortBy: SortBy): Task[] {
   return arr;
 }
 
-/** Master Task Engine: quick add (natural language), filters, list and matrix. */
+/** Tasks: list, Kanban board and Eisenhower matrix. Filters stay hidden until needed. */
 export function TasksView() {
   const tasks = useAppStore((s) => s.tasks);
   const projects = useAppStore((s) => s.projects);
@@ -86,6 +87,8 @@ export function TasksView() {
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [projectEditorFocus, setProjectEditorFocus] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const quickInputRef = useRef<HTMLInputElement>(null);
 
   const effectiveProject =
     projectFilter && projects.some((p) => p.id === projectFilter) ? projectFilter : null;
@@ -138,6 +141,13 @@ export function TasksView() {
   );
   const quickDraft = useMemo(() => parseNaturalTask(quickAdd, now), [quickAdd, now]);
 
+  const activeFilterCount =
+    selectedPriorities.length +
+    (energyFilter !== "all" ? 1 : 0) +
+    (sortBy !== "manual" ? 1 : 0) +
+    (viewMode !== "board" && statusFilter !== "open" ? 1 : 0) +
+    (effectiveProject ? 1 : 0);
+
   const handleQuickAdd = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const text = quickAdd.trim();
@@ -182,17 +192,18 @@ export function TasksView() {
     setSelectedPriorities([]);
     setEnergyFilter("all");
     setStatusFilter("open");
+    setSortBy("manual");
     setProjectFilter(null);
   };
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 space-y-3 border-b border-line bg-surface px-3 py-3 sm:px-6 sm:py-4">
+      <div className="shrink-0 space-y-3 border-b border-line/70 bg-bg/40 px-3 py-3.5 backdrop-blur-xl sm:px-6 sm:py-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-semibold tracking-tight">Task Engine</h2>
-            <p className="text-xs text-muted">
-              {openCount} open · {doneCount} completed · {tasks.length} total
+            <h1 className="text-lg font-semibold tracking-tight">Tasks</h1>
+            <p className="mt-0.5 text-xs text-muted">
+              {openCount} open · {doneCount} done
             </p>
           </div>
           <button
@@ -215,19 +226,20 @@ export function TasksView() {
 
         <form onSubmit={(e) => void handleQuickAdd(e)} className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <Plus className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <Plus className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
+              ref={quickInputRef}
               value={quickAdd}
               onChange={(e) => setQuickAdd(e.target.value)}
-              placeholder='Quick add: "Write report !p1 #work 90m due tomorrow 5pm ~deep"'
+              placeholder='Add a task — try "Draft report !p1 45m due 5pm"'
               aria-label="Quick add task"
-              className={cn(inputClass, "h-10 w-full pl-8 text-sm sm:h-9")}
+              className="h-10 w-full rounded-xl border border-line bg-surface-2/80 pl-9 pr-3 text-sm text-fg outline-none transition placeholder:text-muted focus:border-accent/60 focus:ring-2 focus:ring-accent/15 sm:h-11"
             />
           </div>
           <button
             type="submit"
             disabled={!quickAdd.trim()}
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-black transition hover:bg-accent-strong disabled:opacity-50 sm:h-9 sm:px-3.5"
+            className="press btn-primary inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-black transition hover:brightness-105 disabled:opacity-50 sm:h-11 sm:px-4"
           >
             <Plus className="h-3.5 w-3.5" />
             Add task
@@ -240,83 +252,23 @@ export function TasksView() {
             {quickDraft.tags.map((tag) => (
               <TagChip key={tag} tag={tag} />
             ))}
-            <span>{formatMinutes(quickDraft.estimateMinutes ?? 30)} estimate</span>
+            <span>{formatMinutes(quickDraft.estimateMinutes ?? 30)}</span>
             {quickDraft.deadline ? (
               <DeadlineBadge deadline={quickDraft.deadline} />
-            ) : (
-              <span>No deadline</span>
-            )}
+            ) : null}
           </div>
-        ) : (
-          <p className="hidden text-[11px] text-muted sm:block">
-            Syntax: <code className={codeClass}>!p1</code> priority ·{" "}
-            <code className={codeClass}>#tag</code> tag · <code className={codeClass}>90m</code>{" "}
-            estimate · <code className={codeClass}>due tomorrow 5pm</code> deadline ·{" "}
-            <code className={codeClass}>~deep</code> energy
-          </p>
-        )}
+        ) : null}
 
-        {/* Project chips */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setProjectFilter(null)}
-            className={cn(
-              chipBase,
-              effectiveProject === null
-                ? "border-accent/60 bg-accent/10 text-accent"
-                : "border-line bg-surface-2 text-muted hover:text-fg",
-            )}
-          >
-            All projects
-          </button>
-          {projects.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setProjectFilter(p.id)}
-              className={cn(
-                chipBase,
-                effectiveProject === p.id
-                  ? "border-accent/60 bg-accent/10 text-fg"
-                  : "border-line bg-surface-2 text-muted hover:text-fg",
-              )}
-            >
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: p.color }}
-              />
-              {p.name}
-            </button>
-          ))}
-          {effectiveProject ? (
-            <button
-              type="button"
-              onClick={() => {
-                setProjectEditorFocus(effectiveProject);
-                setProjectsOpen(true);
-              }}
-              className={cn(
-                chipBase,
-                "border-line bg-surface-2 text-accent hover:border-accent/50",
-              )}
-            >
-              <Pencil className="h-3 w-3" />
-              Edit project
-            </button>
-          ) : null}
-        </div>
-
-        {/* Filters */}
+        {/* Toolbar: search, filters toggle, view switch */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-full sm:w-44">
+          <div className="relative min-w-0 flex-1 sm:max-w-56">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search tasks…"
               aria-label="Search tasks"
-              className={cn(inputClass, "h-10 w-full pl-8 pr-7 sm:h-8")}
+              className={cn(inputClass, "h-10 w-full pl-8 pr-7 sm:h-9")}
             />
             {search ? (
               <button
@@ -330,107 +282,198 @@ export function TasksView() {
             ) : null}
           </div>
 
-          {viewMode !== "board" ? (
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-              className={selectClass}
-              aria-label="Status filter"
-            >
-              <option value="open">Open</option>
-              <option value="done">Done</option>
-              <option value="all">All statuses</option>
-            </select>
-          ) : null}
-
-          <select
-            value={energyFilter}
-            onChange={(e) => setEnergyFilter(e.target.value as "all" | EnergyLevel)}
-            className={selectClass}
-            aria-label="Energy filter"
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((open) => !open)}
+            aria-expanded={filtersOpen}
+            className={cn(
+              "inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition sm:h-9",
+              filtersOpen || activeFilterCount > 0
+                ? "border-accent/40 bg-accent/10 text-accent"
+                : "border-line bg-surface-2/60 text-muted hover:border-line-strong hover:text-fg",
+            )}
           >
-            <option value="all">All energy</option>
-            {ENERGIES.map((energy) => (
-              <option key={energy} value={energy}>
-                {ENERGY_META[energy].label}
-              </option>
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            Filters
+            {activeFilterCount > 0 ? (
+              <span className="rounded-full bg-accent/20 px-1.5 text-[10px] font-semibold tabular-nums">
+                {activeFilterCount}
+              </span>
+            ) : null}
+          </button>
+
+          <div className="ml-auto inline-flex items-center rounded-xl border border-line bg-surface-2/60 p-0.5">
+            {(
+              [
+                ["list", "List", List],
+                ["board", "Board", Columns3],
+                ["matrix", "Matrix", LayoutGrid],
+              ] as const
+            ).map(([mode, label, Icon]) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setViewMode(mode)}
+                aria-pressed={viewMode === mode}
+                title={mode === "matrix" ? "Eisenhower matrix" : `${label} view`}
+                className={cn(
+                  "inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs transition sm:h-8",
+                  viewMode === mode
+                    ? "bg-surface-3 font-medium text-fg"
+                    : "text-muted hover:text-fg",
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{label}</span>
+              </button>
             ))}
-          </select>
+          </div>
+        </div>
 
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortBy)}
-            className={selectClass}
-            aria-label="Sort tasks"
-          >
-            <option value="manual">Manual order</option>
-            <option value="priority">Priority</option>
-            <option value="deadline">Deadline</option>
-            <option value="estimate">Estimate</option>
-          </select>
-
-          <div className="flex items-center gap-1" role="group" aria-label="Filter by priority">
-            {PRIORITIES.map((priority) => {
-              const active = selectedPriorities.includes(priority);
-              return (
+        {filtersOpen ? (
+          <div className="fade-in space-y-3 rounded-2xl border border-line bg-surface-2/40 p-3">
+            {projects.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[11px] font-medium text-muted">Project</span>
                 <button
-                  key={priority}
                   type="button"
-                  aria-pressed={active}
-                  title={PRIORITY_META[priority].label}
-                  onClick={() => togglePriority(priority)}
+                  onClick={() => setProjectFilter(null)}
                   className={cn(
-                    "inline-flex h-10 items-center rounded-lg border px-3 text-[11px] font-semibold transition sm:h-8 sm:px-2",
-                    active
-                      ? PRIORITY_META[priority].badge
+                    chipBase,
+                    effectiveProject === null
+                      ? "border-accent/60 bg-accent/10 text-accent"
                       : "border-line bg-surface-2 text-muted hover:text-fg",
                   )}
                 >
-                  {PRIORITY_META[priority].short}
+                  All
                 </button>
-              );
-            })}
-          </div>
+                {projects.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setProjectFilter(p.id)}
+                    className={cn(
+                      chipBase,
+                      effectiveProject === p.id
+                        ? "border-accent/60 bg-accent/10 text-fg"
+                        : "border-line bg-surface-2 text-muted hover:text-fg",
+                    )}
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: p.color }}
+                    />
+                    {p.name}
+                  </button>
+                ))}
+                {effectiveProject ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProjectEditorFocus(effectiveProject);
+                      setProjectsOpen(true);
+                    }}
+                    className={cn(
+                      chipBase,
+                      "border-line bg-surface-2 text-accent hover:border-accent/50",
+                    )}
+                  >
+                    <Pencil className="h-3 w-3" />
+                    Edit project
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
 
-          <div className="ml-auto inline-flex items-center rounded-lg border border-line bg-surface-2 p-0.5">
-            <button
-              type="button"
-              onClick={() => setViewMode("list")}
-              aria-pressed={viewMode === "list"}
-              className={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-xs transition sm:h-7 sm:py-1",
-                viewMode === "list" ? "bg-surface-3 text-fg" : "text-muted hover:text-fg",
-              )}
-            >
-              <List className="h-3.5 w-3.5" />
-              List
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("board")}
-              aria-pressed={viewMode === "board"}
-              className={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-xs transition sm:h-7 sm:py-1",
-                viewMode === "board" ? "bg-surface-3 text-fg" : "text-muted hover:text-fg",
-              )}
-            >
-              <Columns3 className="h-3.5 w-3.5" />
-              Board
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("matrix")}
-              aria-pressed={viewMode === "matrix"}
-              className={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-xs transition sm:h-7 sm:py-1",
-                viewMode === "matrix" ? "bg-surface-3 text-fg" : "text-muted hover:text-fg",
-              )}
-            >
-              <LayoutGrid className="h-3.5 w-3.5" />
-              Eisenhower
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {viewMode !== "board" ? (
+                <label className="flex items-center gap-1.5 text-[11px] text-muted">
+                  Show
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+                    className={selectClass}
+                    aria-label="Status filter"
+                  >
+                    <option value="open">Open</option>
+                    <option value="done">Done</option>
+                    <option value="all">All</option>
+                  </select>
+                </label>
+              ) : null}
+
+              <label className="flex items-center gap-1.5 text-[11px] text-muted">
+                Energy
+                <select
+                  value={energyFilter}
+                  onChange={(e) => setEnergyFilter(e.target.value as "all" | EnergyLevel)}
+                  className={selectClass}
+                  aria-label="Energy filter"
+                >
+                  <option value="all">Any</option>
+                  {ENERGIES.map((energy) => (
+                    <option key={energy} value={energy}>
+                      {ENERGY_META[energy].label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex items-center gap-1.5 text-[11px] text-muted">
+                Sort
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortBy)}
+                  className={selectClass}
+                  aria-label="Sort tasks"
+                >
+                  <option value="manual">Manual</option>
+                  <option value="priority">Priority</option>
+                  <option value="deadline">Deadline</option>
+                  <option value="estimate">Estimate</option>
+                </select>
+              </label>
+
+              <div className="flex items-center gap-1" role="group" aria-label="Filter by priority">
+                {PRIORITIES.map((priority) => {
+                  const active = selectedPriorities.includes(priority);
+                  return (
+                    <button
+                      key={priority}
+                      type="button"
+                      aria-pressed={active}
+                      title={PRIORITY_META[priority].label}
+                      onClick={() => togglePriority(priority)}
+                      className={cn(
+                        "inline-flex h-9 items-center rounded-lg border px-2.5 text-[11px] font-semibold transition",
+                        active
+                          ? PRIORITY_META[priority].badge
+                          : "border-line bg-surface-2 text-muted hover:text-fg",
+                      )}
+                    >
+                      {PRIORITY_META[priority].short}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {activeFilterCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="ml-auto text-xs font-medium text-accent underline-offset-2 hover:underline"
+                >
+                  Clear filters
+                </button>
+              ) : null}
+            </div>
+            {projects.length === 0 ? (
+              <p className="text-[11px] text-muted">
+                Group related tasks with Projects — open the Projects button above.
+              </p>
+            ) : null}
           </div>
-        </div>
+        ) : null}
       </div>
 
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:px-6 sm:py-4">
@@ -443,7 +486,11 @@ export function TasksView() {
         ) : viewMode === "board" ? (
           <TaskBoard tasks={boardTasks} onOpen={openTask} />
         ) : sorted.length === 0 ? (
-          <TasksEmptyState hasAny={tasks.length > 0} onClear={clearFilters} />
+          <TasksEmptyState
+            hasAny={tasks.length > 0}
+            onClear={clearFilters}
+            onAdd={() => quickInputRef.current?.focus()}
+          />
         ) : (
           <div className="space-y-2">
             {sorted.map((task) => (
@@ -476,27 +523,47 @@ export function TasksView() {
   );
 }
 
-function TasksEmptyState({ hasAny, onClear }: { hasAny: boolean; onClear: () => void }) {
+function TasksEmptyState({
+  hasAny,
+  onClear,
+  onAdd,
+}: {
+  hasAny: boolean;
+  onClear: () => void;
+  onAdd: () => void;
+}) {
   return (
-    <div className="grid h-full min-h-[240px] place-items-center rounded-2xl border border-dashed border-line">
-      <div className="px-6 text-center">
-        <p className="text-sm font-medium">
+    <div className="grid h-full min-h-[260px] place-items-center rounded-2xl border border-dashed border-line bg-surface/30">
+      <div className="max-w-sm px-6 text-center">
+        <div className="mx-auto grid h-11 w-11 place-items-center rounded-2xl border border-line bg-surface-2 text-accent">
+          <List className="h-5 w-5" />
+        </div>
+        <p className="mt-3 text-sm font-semibold text-fg">
           {hasAny ? "No tasks match these filters." : "No tasks yet."}
         </p>
-        <p className="mt-1 text-xs text-muted">
+        <p className="mt-1 text-xs leading-relaxed text-muted">
           {hasAny
-            ? "Adjust the filters, or clear them to see all tasks."
-            : "Use quick add above to capture your first task — natural language works."}
+            ? "Adjust or clear the filters to see all your tasks."
+            : "Write a task the way you would say it. Emanotes picks up priority, tags and times."}
         </p>
         {hasAny ? (
           <button
             type="button"
             onClick={onClear}
-            className="mt-3 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs text-fg transition hover:border-line-strong"
+            className="mt-3 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs font-medium text-fg transition hover:border-line-strong"
           >
             Clear filters
           </button>
-        ) : null}
+        ) : (
+          <button
+            type="button"
+            onClick={onAdd}
+            className="press btn-primary mt-3 inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-black transition hover:brightness-105"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add your first task
+          </button>
+        )}
       </div>
     </div>
   );
@@ -577,7 +644,6 @@ function TaskListRow({
             {task.title.trim() || "Untitled task"}
           </button>
           <PriorityBadge priority={task.priority} />
-          <EnergyBadge energy={task.energy} compact />
           {task.recurrence ? (
             <span title={describeRecurrence(task.recurrence)} className="text-muted">
               <Repeat className="h-3.5 w-3.5" />
@@ -585,23 +651,25 @@ function TaskListRow({
           ) : null}
         </div>
 
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted">
-          <span className="inline-flex items-center gap-1">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted">
+          <span className="inline-flex items-center gap-1 tabular-nums">
             <Timer className="h-3 w-3" />
             {formatMinutes(task.estimateMinutes)}
           </span>
           {task.actualMinutes > 0 ? (
             <span>{formatMinutes(Math.round(task.actualMinutes))} focused</span>
           ) : null}
-          {!done ? <span>{formatMinutes(getRemainingMinutes(task))} left</span> : null}
+          {!done && task.actualMinutes > 0 ? (
+            <span>{formatMinutes(getRemainingMinutes(task))} left</span>
+          ) : null}
           {totalSubtasks > 0 ? (
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1 tabular-nums">
               <Check className="h-3 w-3" />
-              {doneSubtasks}/{totalSubtasks} subtasks
+              {doneSubtasks}/{totalSubtasks}
             </span>
           ) : null}
           {project ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-0.5">
+            <span className="inline-flex items-center gap-1.5">
               <span
                 className="h-1.5 w-1.5 rounded-full"
                 style={{ backgroundColor: project.color }}
@@ -609,14 +677,22 @@ function TaskListRow({
               {project.name}
             </span>
           ) : null}
-          {task.tags.map((tag) => (
+          {task.tags.slice(0, 2).map((tag) => (
             <TagChip key={tag} tag={tag} />
           ))}
+          {task.tags.length > 2 ? (
+            <span title={task.tags.slice(2).map((t) => `#${t}`).join(" ")}>
+              +{task.tags.length - 2}
+            </span>
+          ) : null}
           <DeadlineBadge deadline={task.deadline} atRisk={isTaskAtRisk(task, now)} />
           {blocked ? (
-            <span className="inline-flex items-center gap-1 text-amber-300">
+            <span
+              title={`Blocked by ${openBlockers.map((b) => b.title).join(", ")}`}
+              className="inline-flex items-center gap-1 text-amber-300"
+            >
               <Lock className="h-3 w-3" />
-              Blocked by {openBlockers.map((b) => b.title).join(", ")}
+              Blocked
             </span>
           ) : null}
         </div>
@@ -678,11 +754,10 @@ function TaskListRow({
 const inputClass =
   "rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-fg placeholder:text-muted outline-none transition focus:border-accent/60";
 const selectClass =
-  "h-10 rounded-lg border border-line bg-surface-2 px-2 text-xs text-fg outline-none transition focus:border-accent/60 sm:h-8";
+  "h-9 rounded-lg border border-line bg-surface-2 px-2 text-xs text-fg outline-none transition focus:border-accent/60";
 const chipBase =
   "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition";
-const codeClass = "rounded bg-surface-3 px-1 py-0.5 text-[10px] text-fg";
 const secondaryBtn =
-  "inline-flex h-10 items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 text-xs font-medium text-fg transition hover:border-line-strong sm:h-8 sm:px-2.5 sm:py-1.5";
+  "inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface-2/60 px-3 text-xs font-medium text-fg transition hover:border-line-strong sm:h-9";
 const iconBtn =
-  "grid h-9 w-9 place-items-center rounded-lg border border-line bg-surface-2 text-muted transition hover:border-line-strong hover:text-fg lg:h-7 lg:w-7";
+  "grid h-9 w-9 place-items-center rounded-lg border border-line bg-surface-2 text-muted transition hover:border-line-strong hover:text-fg lg:h-8 lg:w-8";

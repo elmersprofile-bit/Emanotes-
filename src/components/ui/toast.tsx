@@ -33,7 +33,7 @@ export function Toast() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed left-1/2 top-[max(0.75rem,env(safe-area-inset-top))] z-[120] w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 lg:bottom-6 lg:top-auto"
+      className="pointer-events-none fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-1/2 z-[120] w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 lg:bottom-6"
     >
       <div
         className={cn(

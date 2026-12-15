@@ -162,6 +162,10 @@ export interface Settings {
   pomodoroBreakMinutes: number;
   /** Accent color theme for the interface. */
   accent: AccentId;
+  /** True after the user finishes or skips the welcome guide. */
+  onboarded: boolean;
+  /** True when the user hides the "Get started" checklist on Today. */
+  checklistDismissed: boolean;
 }
 
 export interface WikiTarget {

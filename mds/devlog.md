@@ -88,3 +88,56 @@ Project documents live in `mds/`:
   - Settings: 5 accent swatches; Sky saved and set `--color-accent: #38bdf8`; Emerald restored; export downloaded `emanotes-backup-2026-12-15.json`; a valid backup import restored the task and violet accent; an invalid file kept the dialog open.
   - Phone: six bottom-nav items, hidden sidebar, no horizontal page overflow on Today, Planner and Tasks; the board scrolls sideways inside its own strip.
 - Not checked: real finger drag/resize on a physical phone or tablet; the Git push and live site deploy are separate steps.
+
+## 2026-12-15 — Visual polish and new-user onboarding
+
+### Why
+
+The UI felt a little rough and new users met six dense views, many filters and hard-to-read labels before doing anything useful.
+
+### Visual refresh
+
+- New neutral dark palette with softer surface layers, clearer muted text, a calmer background glow and tighter type tracking.
+- Added a shared primary button style (`.btn-primary`) and a soft top highlight on cards.
+- Cleaner sidebar: grouped Workspace and Routines, open task count, no shortcut keycaps on every row and no shortcut hint grid. Settings and Shortcuts moved to the sidebar footer.
+- Cleaner top bar: search, New task and Settings only. Duplicate ritual and help buttons were removed.
+- Friendlier discipline labels: Building, Steady, Solid, Excellent.
+- Toasts moved above the bottom nav on phones so they no longer cover the top bar.
+
+### New-user flow
+
+- Added a one-screen welcome guide for first-time users: three short points and two choices, "Add a few starter tasks" or "Start with a blank page". Existing workspaces skip it.
+- "Add a few starter tasks" creates three real tasks (one scheduled today with a deadline and notes), top 3 picks, two time blocks today and two daily habits through the normal store actions. Users can edit or delete them.
+- Added a "Get started" checklist on Today with five steps: capture a task, pick today's top 3, plan a time block, add a habit, write a note. Each row opens the right place, checks itself from real data, shows progress, hides at 5/5 and can be dismissed.
+- Blank workspaces now show only the hero, quick capture and the checklist. Stats, schedule, habits and journal cards stay hidden until data exists.
+- Settings gained a Help section with "Show welcome guide" and "Keyboard shortcuts".
+
+### Less clutter
+
+- Tasks: advanced filters (project, status, energy, sort, priority) sit behind a Filters button with an active count. The view is titled "Tasks". Rows show fewer badges; energy details stay in the drawer.
+- Planner: morning and evening rituals, timeline slot size and "Open task list" moved into a More menu. Auto-plan day is the single primary action.
+- Task drawer: dependencies and recurrence sit behind "More options". A blocker or repeat rule opens it automatically.
+- Command palette: the empty state shows only the six view jumps; capture and search appear as you type.
+
+### Data changes
+
+- `Settings` gained `onboarded` and `checklistDismissed` (default `false`). Older stored settings with real data are treated as onboarded, and old backups restore as onboarded when they contain data.
+- Store gained `seedStarterData()`.
+- `scoreTone` labels changed to Building, Steady, Solid and Excellent.
+
+### Docs
+
+- Updated README feature list for onboarding, simpler defaults and the new palette.
+
+### Verification
+
+- `npx tsc --noEmit --incremental false` passes.
+- `npm run build` passes.
+- Preview browser checks at 1280×800 and 390×844 on a cleared database:
+  - Fresh load showed the welcome dialog. "Start with a blank page" opened Today with greeting, quick capture, Get started 0/5 and no empty stats or cards.
+  - Settings → Show welcome guide → "Add a few starter tasks" created 3 tasks, 2 blocks, top 3 picks and 2 habits. Today showed 1h 15m planned and checklist 4/5.
+  - Tasks hid filter selects until Filters was clicked. The task drawer hid Dependencies until More options was clicked.
+  - Planner More menu listed Morning plan, Evening shutdown, Timeline slot and Open task list. Clicking outside closed it.
+  - Ctrl+K showed only six Go to items. Settings' welcome guide reopened and "Start using Emanotes" closed it.
+  - Phone: no horizontal overflow on Today, Planner or Tasks. Top bar showed Search, New and Settings. Checklist and cards fit 390px. No page errors.
+- Not checked: real finger drag on a physical phone or tablet. The live site was not redeployed in this pass.

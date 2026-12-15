@@ -6,7 +6,9 @@ All project documents live in `mds/`: [README](README.md), [SPEC](SPEC.md), and 
 
 ## Features
 
-- **Today dashboard**: greeting, quick capture, discipline ring, top 3 non-negotiables, today's schedule, habits, suggested focus task, deadlines, and a journal shortcut.
+- **Welcome guide and onboarding**: a one-screen welcome for first-time users, optional starter tasks (with a small sample day), and a short "Get started" checklist on Today that hides itself when done.
+- **Simple by default**: advanced filters, planner extras and task dependencies stay tucked behind toggles until you need them. Empty sections stay out of the way.
+- **Today dashboard**: greeting, quick capture with a plain-language hint, discipline ring, top 3 non-negotiables, today's schedule, habits, suggested focus task, deadlines, and a journal shortcut.
 - **Task engine**: subtasks, dependencies, recurrence, tags, energy, and Eisenhower matrix.
 - **Kanban board**: drag tasks between `To do`, `In progress`, and `Done`; dependencies are checked before completion.
 - **Quick add parsing**: natural-language input such as `Write report !p1 #work 90m due tomorrow 5pm ~deep`, with a live preview.
@@ -17,7 +19,7 @@ All project documents live in `mds/`: [README](README.md), [SPEC](SPEC.md), and 
 - **Discipline score**: daily score built from tasks, time blocks, habits, and deadlines, plus a 12-week consistency heatmap.
 - **Notes**: rich-text editor with `[[` wiki-links, backlinks, word count, and auto daily journal.
 - **Command palette**: search tasks, notes, and projects; create tasks; run commands; and jump to views.
-- **Themes**: OLED dark design with five accent themes (Emerald, Sky, Violet, Amber, Rose).
+- **Themes**: refined dark design with five accent themes (Emerald, Sky, Violet, Amber, Rose).
 - **Backup**: export and import all local data as a JSON file from Settings.
 - **Keyboard shortcuts**: `N` new task, `Space` toggle timer, `S` schedule, `T` today, `1`–`6` switch views, `?` shortcuts sheet. Press `?` in the app for the full list.
 - **Local-first storage**: all data stays in the browser using IndexedDB (Dexie). No backend or account is needed.

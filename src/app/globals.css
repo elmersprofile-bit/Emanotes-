@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #050507;
-  --color-surface: #0b0b10;
-  --color-surface-2: #13131a;
-  --color-surface-3: #1c1c26;
-  --color-line: #252530;
-  --color-line-strong: #3a3a48;
-  --color-fg: #f5f5f7;
-  --color-muted: #9393a3;
+  --color-bg: #0a0a0c;
+  --color-surface: #111114;
+  --color-surface-2: #17171c;
+  --color-surface-3: #22222a;
+  --color-line: #26262f;
+  --color-line-strong: #3a3a47;
+  --color-fg: #f4f4f5;
+  --color-muted: #a1a1aa;
   --color-accent: #34d399;
   --color-accent-strong: #10b981;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
@@ -24,29 +24,32 @@ body {
 body {
   background: var(--color-bg);
   color: var(--color-fg);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  letter-spacing: -0.006em;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Ambient background glow that follows the active accent color. */
+/* Soft ambient light that follows the active accent color. */
 .app-bg {
   background-color: var(--color-bg);
   background-image:
     radial-gradient(
-      1100px 620px at -8% -12%,
-      color-mix(in srgb, var(--color-accent) 12%, transparent),
+      1100px 600px at 8% -12%,
+      color-mix(in srgb, var(--color-accent) 9%, transparent),
+      transparent 64%
+    ),
+    radial-gradient(
+      900px 520px at 100% 0%,
+      color-mix(in srgb, #6366f1 7%, transparent),
       transparent 62%
     ),
     radial-gradient(
-      900px 520px at 108% 0%,
-      color-mix(in srgb, #6366f1 11%, transparent),
-      transparent 60%
-    ),
-    radial-gradient(
-      900px 600px at 50% 115%,
-      color-mix(in srgb, var(--color-accent) 6%, transparent),
+      900px 600px at 50% 118%,
+      color-mix(in srgb, var(--color-accent) 4%, transparent),
       transparent 65%
     );
   background-attachment: fixed;
@@ -58,7 +61,7 @@ body {
   outline-offset: 2px;
 }
 
-/* Subtle kbd keycap look (used in hints and docs cards). */
+/* Subtle kbd keycap look. */
 kbd {
   font-variant-numeric: tabular-nums;
 }
@@ -80,7 +83,7 @@ kbd {
 }
 
 ::selection {
-  background: rgba(52, 211, 153, 0.3);
+  background: color-mix(in srgb, var(--color-accent) 30%, transparent);
 }
 
 button {
@@ -101,14 +104,14 @@ select {
 /* Thin scrollbars for dark surfaces */
 .scroll-thin {
   scrollbar-width: thin;
-  scrollbar-color: #2c2c36 transparent;
+  scrollbar-color: #2e2e39 transparent;
 }
 .scroll-thin::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 .scroll-thin::-webkit-scrollbar-thumb {
-  background: #2c2c36;
+  background: #2e2e39;
   border-radius: 999px;
 }
 .scroll-thin::-webkit-scrollbar-track {
@@ -158,7 +161,7 @@ select {
 .tiptap {
   outline: none;
   font-size: 0.925rem;
-  line-height: 1.65;
+  line-height: 1.7;
   color: var(--color-fg);
   min-height: 80px;
 }
@@ -315,31 +318,34 @@ select {
   animation: accent-pulse 2.4s ease-in-out infinite;
 }
 
-/* Frosted panel surface for headers, sidebars and hero cards. */
+/* Frosted panel surface for headers, sidebars and dialogs. */
 .glass {
-  background: color-mix(in srgb, var(--color-surface) 78%, transparent);
-  backdrop-filter: blur(18px) saturate(1.15);
-  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  background: color-mix(in srgb, var(--color-bg) 76%, transparent);
+  backdrop-filter: blur(18px) saturate(1.1);
+  -webkit-backdrop-filter: blur(18px) saturate(1.1);
 }
 
 /* Hero gradient card with a faint accent wash in the corner. */
 .panel-hero {
   background:
     radial-gradient(
-      420px 200px at 100% 0%,
-      color-mix(in srgb, var(--color-accent) 14%, transparent),
+      460px 220px at 100% 0%,
+      color-mix(in srgb, var(--color-accent) 11%, transparent),
       transparent 70%
     ),
-    linear-gradient(160deg, var(--color-surface-2), var(--color-surface));
+    linear-gradient(155deg, #17171d, #101014);
   border: 1px solid var(--color-line);
+  box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset;
 }
 
-/* Status cards with a top edge highlight. */
+/* Status cards with a soft top highlight. */
 .card {
-  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 42%),
+    var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: 1rem;
-  box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.03) inset;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
 }
 .card-hover {
   transition:
@@ -350,18 +356,30 @@ select {
 }
 .card-hover:hover {
   border-color: var(--color-line-strong);
-  box-shadow: 0 12px 30px -18px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 10px 28px -20px rgba(0, 0, 0, 0.9);
 }
 
 .text-gradient {
   background: linear-gradient(
     100deg,
     color-mix(in srgb, var(--color-accent) 88%, white),
-    color-mix(in srgb, var(--color-accent) 55%, #93c5fd)
+    color-mix(in srgb, var(--color-accent) 60%, #93c5fd)
   );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* Primary button surface used across views. */
+.btn-primary {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-accent) 94%, white),
+    var(--color-accent)
+  );
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.22) inset,
+    0 8px 20px -12px color-mix(in srgb, var(--color-accent) 70%, transparent);
 }
 
 /* Soft scrollbar without arrows on the horizontal board strips. */

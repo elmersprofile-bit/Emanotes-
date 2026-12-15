@@ -14,6 +14,7 @@ import {
   NotebookPen,
   Palette,
   Plus,
+  Search,
   Settings,
   Sparkles,
   Sunrise,
@@ -28,6 +29,7 @@ import { FocusHud } from "@/components/focus/focus-hud";
 import { FocusOverlay } from "@/components/focus/focus-overlay";
 import { HabitsView } from "@/components/habits/habits-view";
 import { NotesView } from "@/components/notes/notes-view";
+import { WelcomeDialog } from "@/components/onboarding/welcome-dialog";
 import { PlannerView } from "@/components/planner/planner-view";
 import { EveningWizard } from "@/components/rituals/evening-wizard";
 import { MorningWizard } from "@/components/rituals/morning-wizard";
@@ -120,7 +122,8 @@ function useGlobalHotkeys() {
         ui.taskDrawerOpen ||
         ui.focusOpen ||
         ui.settingsOpen ||
-        ui.shortcutsOpen;
+        ui.shortcutsOpen ||
+        !useAppStore.getState().settings.onboarded;
       if (modalOpen) return;
 
       // 1–6: switch views.
@@ -217,6 +220,7 @@ function Sidebar() {
   const setMorningOpen = useUiStore((s) => s.setMorningOpen);
   const setEveningOpen = useUiStore((s) => s.setEveningOpen);
   const setShortcutsOpen = useUiStore((s) => s.setShortcutsOpen);
+  const setSettingsOpen = useUiStore((s) => s.setSettingsOpen);
 
   const tasks = useAppStore((s) => s.tasks);
   const blocks = useAppStore((s) => s.blocks);
@@ -235,26 +239,24 @@ function Sidebar() {
     dailyLog: log,
   });
   const tone = scoreTone(breakdown.score);
+  const openTaskCount = tasks.filter((t) => t.status !== "done").length;
 
   return (
-    <aside className="scroll-thin hidden w-[236px] shrink-0 flex-col overflow-y-auto border-r border-line/80 bg-surface/60 backdrop-blur-xl lg:flex">
-      <div className="flex items-center gap-2.5 px-4 pb-3 pt-5">
-        <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-strong text-black shadow-lg shadow-accent/25">
-          <Command className="h-4.5 w-4.5" strokeWidth={2.4} />
+    <aside className="scroll-thin hidden w-[240px] shrink-0 flex-col overflow-y-auto border-r border-line/70 bg-surface/35 px-3 py-4 lg:flex">
+      <div className="flex items-center gap-2.5 px-1.5 pb-4">
+        <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-strong text-black shadow-lg shadow-accent/20">
+          <Command className="h-4 w-4" strokeWidth={2.4} />
         </div>
         <div className="leading-tight">
           <div className="text-[15px] font-bold tracking-tight">Emanotes</div>
-          <div className="mt-0.5 flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-muted">
-            <span className="h-1 w-1 rounded-full bg-accent" />
-            Discipline OS
-          </div>
+          <div className="mt-0.5 text-[10px] font-medium text-muted">Local workspace</div>
         </div>
       </div>
 
       <button
         type="button"
         onClick={() => setCommandOpen(true)}
-        className="press mx-3 mb-3 flex items-center justify-between rounded-xl border border-line bg-surface-2/80 px-3 py-2.5 text-xs text-muted transition hover:border-accent/40 hover:bg-surface-2 hover:text-fg"
+        className="press mb-4 flex items-center justify-between rounded-xl border border-line bg-surface-2/70 px-3 py-2.5 text-xs font-medium text-muted transition hover:border-accent/40 hover:bg-surface-2 hover:text-fg"
       >
         <span className="flex items-center gap-2">
           <Plus className="h-3.5 w-3.5 text-accent" />
@@ -265,7 +267,10 @@ function Sidebar() {
         </kbd>
       </button>
 
-      <nav className="space-y-0.5 px-2.5" aria-label="Views">
+      <div className="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted/70">
+        Workspace
+      </div>
+      <nav className="space-y-0.5" aria-label="Views">
         {VIEWS.map((v) => {
           const Icon = VIEW_ICONS[v.id];
           const active = view === v.id;
@@ -275,13 +280,13 @@ function Sidebar() {
               type="button"
               onClick={() => setView(v.id)}
               aria-current={active ? "page" : undefined}
+              title={`${v.label} (${v.shortcut}) — ${v.hint}`}
               className={cn(
                 "relative flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] transition",
                 active
-                  ? "bg-accent/10 font-semibold text-accent shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_22%,transparent)]"
+                  ? "bg-accent/10 font-semibold text-fg"
                   : "text-muted hover:bg-surface-2 hover:text-fg",
               )}
-              title={`${v.label} (${v.shortcut}) — ${v.hint}`}
             >
               {active ? (
                 <span
@@ -289,57 +294,51 @@ function Sidebar() {
                   className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-accent"
                 />
               ) : null}
-              <Icon className="h-4 w-4 shrink-0" />
+              <Icon className={cn("h-4 w-4 shrink-0", active ? "text-accent" : "")} />
               <span className="flex-1">{v.label}</span>
-              <kbd className="rounded-md bg-surface-3 px-1.5 py-0.5 font-mono text-[10px] text-muted">
-                {v.shortcut}
-              </kbd>
+              {v.id === "tasks" && openTaskCount > 0 ? (
+                <span className="text-[11px] font-medium tabular-nums text-muted">
+                  {openTaskCount}
+                </span>
+              ) : null}
             </button>
           );
         })}
       </nav>
 
-      <div className="mt-4 space-y-1.5 px-3">
-        <div className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
-          Daily rituals
-        </div>
+      <div className="mt-5 px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted/70">
+        Routines
+      </div>
+      <div className="space-y-0.5">
         <button
           type="button"
           onClick={() => setMorningOpen(true)}
-          className="flex w-full items-center justify-between rounded-xl border border-line bg-surface-2/70 px-2.5 py-2 text-xs text-fg/90 transition hover:border-amber-400/30 hover:bg-surface-2"
+          className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-[13px] text-muted transition hover:bg-surface-2 hover:text-fg"
         >
-          <span className="flex items-center gap-2">
-            <Sunrise className="h-3.5 w-3.5 text-amber-300" />
+          <span className="flex items-center gap-2.5">
+            <Sunrise className="h-4 w-4 text-amber-300/90" />
             Morning plan
           </span>
           {log.morningPlanDone ? (
-            <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-300">
-              done
-            </span>
-          ) : (
-            <span className="text-[10px] text-muted">start</span>
-          )}
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" title="Done today" />
+          ) : null}
         </button>
         <button
           type="button"
           onClick={() => setEveningOpen(true)}
-          className="flex w-full items-center justify-between rounded-xl border border-line bg-surface-2/70 px-2.5 py-2 text-xs text-fg/90 transition hover:border-indigo-400/30 hover:bg-surface-2"
+          className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-[13px] text-muted transition hover:bg-surface-2 hover:text-fg"
         >
-          <span className="flex items-center gap-2">
-            <Sunset className="h-3.5 w-3.5 text-indigo-300" />
+          <span className="flex items-center gap-2.5">
+            <Sunset className="h-4 w-4 text-indigo-300/90" />
             Evening shutdown
           </span>
           {log.eveningShutdownDone ? (
-            <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-300">
-              done
-            </span>
-          ) : (
-            <span className="text-[10px] text-muted">start</span>
-          )}
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" title="Done today" />
+          ) : null}
         </button>
       </div>
 
-      <div className="mt-auto space-y-2.5 p-3">
+      <div className="mt-auto space-y-2.5 pt-5">
         <button
           type="button"
           onClick={() => setView("analytics")}
@@ -349,56 +348,44 @@ function Sidebar() {
           <div className="flex items-center gap-3">
             <ProgressRing
               value={breakdown.hasData ? breakdown.score / 100 : 0}
-              size={48}
-              stroke={5}
+              size={44}
+              stroke={4.5}
               className={breakdown.hasData ? tone.text : "text-muted"}
               ariaLabel="Today's discipline score"
             >
-              <span className="text-xs font-bold tabular-nums">
+              <span className="text-[11px] font-bold tabular-nums">
                 {breakdown.hasData ? breakdown.score : "—"}
               </span>
             </ProgressRing>
             <div className="min-w-0 flex-1">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
-                Today&apos;s discipline
+              <div className="text-[11px] font-semibold text-fg">Today&apos;s discipline</div>
+              <div className="mt-0.5 text-[11px] text-muted">
+                {breakdown.hasData ? tone.label : "No data yet"}
               </div>
-              <div className="mt-0.5 flex items-baseline gap-1.5">
-                <span className={cn("text-sm font-bold", breakdown.hasData ? tone.text : "text-muted")}>
-                  {breakdown.hasData ? tone.label : "No data yet"}
-                </span>
-              </div>
-              <div className="mt-0.5 text-[10px] text-muted">
-                {formatDayLabel(today, now)} · view analytics
+              <div className="mt-0.5 truncate text-[10px] text-muted/80">
+                {formatDayLabel(today, now)}
               </div>
             </div>
           </div>
         </button>
 
-        <button
-          type="button"
-          onClick={() => setShortcutsOpen(true)}
-          className="flex w-full items-center justify-between rounded-xl border border-line bg-surface-2/60 px-2.5 py-2 text-xs text-muted transition hover:border-line-strong hover:text-fg"
-        >
-          <span className="flex items-center gap-2">
-            <Keyboard className="h-3.5 w-3.5" />
-            Keyboard shortcuts
-          </span>
-          <kbd className="rounded bg-surface-3 px-1.5 py-0.5 font-mono text-[10px]">?</kbd>
-        </button>
-
-        <div className="grid grid-cols-2 gap-1.5 px-0.5 text-[10px] text-muted">
-          <span>
-            <kbd className="rounded bg-surface-3 px-1 font-mono">N</kbd> new task
-          </span>
-          <span>
-            <kbd className="rounded bg-surface-3 px-1 font-mono">S</kbd> schedule
-          </span>
-          <span>
-            <kbd className="rounded bg-surface-3 px-1 font-mono">Space</kbd> timer
-          </span>
-          <span>
-            <kbd className="rounded bg-surface-3 px-1 font-mono">1–6</kbd> views
-          </span>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface-2/50 px-2 py-2 text-[11px] font-medium text-muted transition hover:border-line-strong hover:text-fg"
+          >
+            <Settings className="h-3.5 w-3.5" />
+            Settings
+          </button>
+          <button
+            type="button"
+            onClick={() => setShortcutsOpen(true)}
+            className="flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface-2/50 px-2 py-2 text-[11px] font-medium text-muted transition hover:border-line-strong hover:text-fg"
+          >
+            <CircleHelp className="h-3.5 w-3.5" />
+            Shortcuts
+          </button>
         </div>
       </div>
     </aside>
@@ -412,7 +399,7 @@ function BottomNav() {
   return (
     <nav
       aria-label="Views"
-      className="relative z-40 shrink-0 border-t border-line/80 bg-surface/85 backdrop-blur-xl lg:hidden"
+      className="relative z-40 shrink-0 border-t border-line/70 bg-bg/85 backdrop-blur-xl lg:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div className="grid grid-cols-6 gap-1 px-1.5 py-1.5">
@@ -434,14 +421,7 @@ function BottomNav() {
                   : "text-muted active:bg-surface-2 active:text-fg",
               )}
             >
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute top-1 h-1 w-1 rounded-full bg-accent transition-opacity",
-                  active ? "opacity-100" : "opacity-0",
-                )}
-              />
-              <Icon className={cn("h-5 w-5", active && "drop-shadow-[0_0_8px_color-mix(in_srgb,var(--color-accent)_60%,transparent)]")} />
+              <Icon className="h-5 w-5" />
               <span className="max-w-full truncate leading-none">{v.shortLabel}</span>
             </button>
           );
@@ -454,6 +434,7 @@ function BottomNav() {
 function SettingsDialog() {
   const open = useUiStore((s) => s.settingsOpen);
   const setOpen = useUiStore((s) => s.setSettingsOpen);
+  const setShortcutsOpen = useUiStore((s) => s.setShortcutsOpen);
   const settings = useAppStore((s) => s.settings);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const showToast = useUiStore((s) => s.showToast);
@@ -550,13 +531,12 @@ function SettingsDialog() {
           <div>
             <DialogTitle className="text-lg font-bold">Settings</DialogTitle>
             <DialogDescription className="mt-0.5 text-xs text-muted">
-              Waking hours, timeline granularity, focus intervals, theme and local backups.
+              Waking hours, focus timer, theme and local backups.
             </DialogDescription>
           </div>
         </div>
 
-        {/* Schedule */}
-        <section className="mt-5">
+        <section className="mt-5 rounded-xl border border-line bg-surface-2/40 p-3.5">
           <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
             <Timer className="h-3.5 w-3.5" />
             Day &amp; focus
@@ -617,8 +597,7 @@ function SettingsDialog() {
           </div>
         </section>
 
-        {/* Appearance */}
-        <section className="mt-5">
+        <section className="mt-3 rounded-xl border border-line bg-surface-2/40 p-3.5">
           <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
             <Palette className="h-3.5 w-3.5" />
             Accent theme
@@ -657,13 +636,9 @@ function SettingsDialog() {
               );
             })}
           </div>
-          <p className="mt-2 text-[11px] text-muted">
-            The accent applies to buttons, highlights and progress rings after you save.
-          </p>
         </section>
 
-        {/* Data */}
-        <section className="mt-5">
+        <section className="mt-3 rounded-xl border border-line bg-surface-2/40 p-3.5">
           <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
             <Download className="h-3.5 w-3.5" />
             Data &amp; backup
@@ -700,6 +675,37 @@ function SettingsDialog() {
           </div>
         </section>
 
+        <section className="mt-3 rounded-xl border border-line bg-surface-2/40 p-3.5">
+          <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <CircleHelp className="h-3.5 w-3.5" />
+            Help
+          </h3>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                void updateSettings({ onboarded: false, checklistDismissed: false });
+                setOpen(false);
+              }}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface-2 px-3 text-xs font-medium text-fg transition hover:border-accent/50 hover:text-accent"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Show welcome guide
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                setShortcutsOpen(true);
+              }}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface-2 px-3 text-xs font-medium text-fg transition hover:border-accent/50 hover:text-accent"
+            >
+              <Keyboard className="h-3.5 w-3.5" />
+              Keyboard shortcuts
+            </button>
+          </div>
+        </section>
+
         {invalidWindow ? (
           <p className="mt-3 text-xs text-red-400">
             The waking day must end after it starts.
@@ -711,7 +717,7 @@ function SettingsDialog() {
           </p>
         ) : null}
 
-        <div className="mt-6 flex justify-end gap-2 border-t border-line pt-4">
+        <div className="mt-5 flex justify-end gap-2 border-t border-line pt-4">
           <button
             type="button"
             onClick={() => setOpen(false)}
@@ -723,7 +729,7 @@ function SettingsDialog() {
             type="button"
             onClick={() => void handleSave()}
             disabled={invalidWindow || invalidPomodoro}
-            className="press h-10 rounded-xl bg-accent px-4 text-sm font-semibold text-black shadow-lg shadow-accent/20 transition hover:bg-accent-strong disabled:shadow-none"
+            className="press btn-primary h-10 rounded-xl px-4 text-sm font-semibold text-black transition hover:brightness-105 disabled:shadow-none"
           >
             Save settings
           </button>
@@ -736,17 +742,14 @@ function SettingsDialog() {
 function TopBar() {
   const view = useUiStore((s) => s.view);
   const setCommandOpen = useUiStore((s) => s.setCommandOpen);
-  const openMorning = useUiStore((s) => s.setMorningOpen);
-  const openEvening = useUiStore((s) => s.setEveningOpen);
   const setSettingsOpen = useUiStore((s) => s.setSettingsOpen);
-  const setShortcutsOpen = useUiStore((s) => s.setShortcutsOpen);
   const now = useNow(60000);
   const meta = VIEWS.find((v) => v.id === view) ?? VIEWS[0];
   const Icon = VIEW_ICONS[meta.id];
 
   return (
     <header
-      className="flex min-h-14 shrink-0 items-center gap-2 border-b border-line/80 bg-surface/50 px-3 backdrop-blur-xl sm:gap-3 sm:px-5"
+      className="glass flex min-h-14 shrink-0 items-center gap-2 border-b border-line/70 px-3 sm:gap-3 sm:px-5"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
       <div className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
@@ -773,56 +776,37 @@ function TopBar() {
         <button
           type="button"
           onClick={() => setCommandOpen(true)}
-          className="hidden h-9 items-center gap-2 rounded-xl border border-line bg-surface-2/70 px-2.5 text-xs text-muted transition hover:border-line-strong hover:text-fg md:flex"
-          title="Search tasks and notes, or run a command (⌘K)"
+          className="hidden h-9 items-center gap-2 rounded-xl border border-line bg-surface-2/60 px-2.5 text-xs text-muted transition hover:border-line-strong hover:bg-surface-2 hover:text-fg md:flex"
+          title="Search tasks and notes, or create a task (⌘K)"
         >
-          <Sparkles className="h-3.5 w-3.5 text-accent" />
-          Search or jump…
+          <Search className="h-3.5 w-3.5" />
+          Search or add…
           <kbd className="rounded bg-surface-3 px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd>
         </button>
         <button
           type="button"
           onClick={() => setCommandOpen(true)}
-          className="press flex h-10 items-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-semibold text-black shadow-lg shadow-accent/20 transition hover:bg-accent-strong sm:h-9 sm:px-3"
+          className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-surface-2/60 text-muted transition hover:border-line-strong hover:text-fg md:hidden"
+          title="Search or create (⌘K)"
+          aria-label="Search or create a task"
+        >
+          <Search className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setCommandOpen(true)}
+          className="press btn-primary flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-black transition hover:brightness-105 sm:h-9"
           title="Quick capture a task (N)"
           aria-label="New task"
         >
           <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
           <span className="hidden sm:inline">New task</span>
           <span className="sm:hidden">New</span>
-          <kbd className="hidden rounded bg-black/15 px-1 font-mono text-[10px] md:inline">N</kbd>
-        </button>
-        <button
-          type="button"
-          onClick={() => openMorning(true)}
-          className="hidden h-9 w-9 place-items-center rounded-xl border border-line text-muted transition hover:border-amber-400/40 hover:text-amber-300 md:grid"
-          title="Morning planning ritual"
-          aria-label="Open morning planning ritual"
-        >
-          <Sunrise className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => openEvening(true)}
-          className="hidden h-9 w-9 place-items-center rounded-xl border border-line text-muted transition hover:border-indigo-400/40 hover:text-indigo-300 md:grid"
-          title="Evening shutdown ritual"
-          aria-label="Open evening shutdown ritual"
-        >
-          <Sunset className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setShortcutsOpen(true)}
-          className="grid h-10 w-10 place-items-center rounded-xl border border-line text-muted transition hover:border-line-strong hover:text-fg sm:h-9 sm:w-9"
-          title="Keyboard shortcuts (?)"
-          aria-label="Show keyboard shortcuts"
-        >
-          <CircleHelp className="h-4 w-4" />
         </button>
         <button
           type="button"
           onClick={() => setSettingsOpen(true)}
-          className="grid h-10 w-10 place-items-center rounded-xl border border-line text-muted transition hover:border-line-strong hover:text-fg sm:h-9 sm:w-9"
+          className="grid h-10 w-10 place-items-center rounded-xl border border-line text-muted transition hover:border-line-strong hover:bg-surface-2 hover:text-fg sm:h-9 sm:w-9"
           title="Settings"
           aria-label="Open settings"
         >
@@ -898,6 +882,7 @@ export function AppShell() {
       <EveningWizard />
       <SettingsDialog />
       <ShortcutsDialog />
+      <WelcomeDialog />
       <Toast />
     </div>
   );

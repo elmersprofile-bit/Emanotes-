@@ -206,7 +206,8 @@ export function CommandPalette() {
     }
 
     if (trimmedQuery.length === 0) {
-      for (const command of navCommands) items.push(command);
+      // Keep the first screen short: just jump between views.
+      for (const command of navCommands.slice(0, VIEWS.length)) items.push(command);
       return items;
     }
 
@@ -383,7 +384,7 @@ export function CommandPalette() {
             spellCheck={false}
             autoComplete="off"
             aria-label="Quick capture, search, or run a command"
-            placeholder='Create a task, search tasks & notes… type > for commands'
+            placeholder="Add a task, or search tasks and notes…"
             className="w-full bg-transparent text-sm text-fg outline-none placeholder:text-muted"
           />
           <kbd className="hidden shrink-0 rounded border border-line bg-surface-2 px-1.5 py-0.5 text-[10px] text-muted sm:inline">
@@ -487,7 +488,7 @@ export function CommandPalette() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2 text-[11px] text-muted">
           <span>↑↓ navigate · ↵ select · esc close</span>
           <span className="hidden sm:inline">
-            Type &gt; for commands · N new task · Space timer · 1–6 views
+            Type &gt; for commands · N new task · ? shortcuts
           </span>
         </div>
       </DialogContent>

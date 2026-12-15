@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
+import { WeglotProvider } from "@weglot/translate-react/react/next";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -19,7 +21,9 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className="h-dvh overflow-hidden bg-bg font-sans text-fg antialiased">
-        {children}
+        <Suspense>
+          <WeglotProvider>{children}</WeglotProvider>
+        </Suspense>
       </body>
     </html>
   );

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withWeglot } from "@weglot/translate-react/next";
 
 const nextConfig: NextConfig = {
   output: "export",
@@ -6,4 +7,8 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
 };
 
-export default nextConfig;
+export default async function config(): Promise<NextConfig> {
+  return process.env.WEGLOT_API_KEY
+    ? await withWeglot(nextConfig, { sourceRoot: "./src" })
+    : nextConfig;
+}

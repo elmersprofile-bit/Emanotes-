@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { AnalyticsView } from "@/components/analytics/analytics-view";
 import { CommandPalette } from "@/components/command/command-palette";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { FocusHud } from "@/components/focus/focus-hud";
 import { FocusOverlay } from "@/components/focus/focus-overlay";
 import { HabitsView } from "@/components/habits/habits-view";
@@ -498,6 +499,7 @@ function TopBar() {
         <span className="truncate text-xs text-muted">{meta.hint}</span>
       </div>
       <div className="ml-auto flex items-center gap-2">
+        <LanguageSwitcher />
         <span className="hidden text-xs text-muted lg:inline">{formatLongDate(todayKey(now))}</span>
         <button
           type="button"

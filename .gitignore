@@ -6,3 +6,10 @@ next-env.d.ts
 .freebuff-site.json
 site-manifest.json
 worker.js
+.env*
+!.env.example
+.env.local
+public/translations/
+src/weglot/metadata-*/
+src/weglot/*.log
+src/weglot/cache/

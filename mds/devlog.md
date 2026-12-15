@@ -141,3 +141,65 @@ The UI felt a little rough and new users met six dense views, many filters and h
   - Ctrl+K showed only six Go to items. Settings' welcome guide reopened and "Start using Emanotes" closed it.
   - Phone: no horizontal overflow on Today, Planner or Tasks. Top bar showed Search, New and Settings. Checklist and cards fit 390px. No page errors.
 - Not checked: real finger drag on a physical phone or tablet. The live site was not redeployed in this pass.
+
+## 2026-12-15 — Cleaner UI, iPad support, device saving and fixes
+
+### Why
+
+The UI still carried gradients, glows, boxed icons and many tiny uppercase labels. Some iPad layouts were cramped, touch had a few dead ends, and the app did not clearly show that work is tied to the device and restored on return.
+
+### Cleaner UI
+
+- Flatter, quieter look: solid surfaces, no gradient cards or glow shadows, one faint accent light at the top of the background, a solid accent primary button, and a simple accent icon mark.
+- Sidebar: flat brand mark with "Saved on this device" under the name, normal-case group labels, a simple active row, and a plain discipline card.
+- Top bar: view title only (no icon tile), a unified 40px search, New task and Settings cluster, and the view hint only on wide screens.
+- Today: plain hero with the accent full stop, simpler stat cards (small icon and muted label), flat card headers, and quieter score details.
+- Tasks, Planner, Notes, Habits and Analytics: flat headers, sentence-case section labels, simpler empty states, note editor content limited to a readable column, cleaner board columns (no icon tiles, no tags/energy badges on cards), and lighter backlog cards.
+- Shortcuts, Settings, rituals, focus HUD and command palette group labels use normal-case text.
+
+### iPad and touch support
+
+- Planner shows Backlog/Timeline tabs up to `lg` (1024px) so iPad portrait is not squeezed; the side-by-side layout starts at `lg` with a 300px backlog, 340px at `xl`.
+- Task board uses horizontal snap columns below `1100px` and three columns from `1100px`; the Eisenhower matrix uses two columns from `1100px`.
+- Backlog cards moved their schedule and focus buttons to a bottom row so titles no longer wrap into a narrow column.
+- 16px form fields now apply on all touch screens (`hover: none` and `pointer: coarse`), not only under 768px, so iPadOS Safari does not zoom on focus.
+- Larger touch targets on the top bar, filters, view switch, task rows, board handles, backlog controls, habit buttons and swatches, timeline grip, dialogs and the task drawer.
+- Added a web app manifest, 180px Apple touch icon and 192/512 maskable icons, plus `apple-mobile-web-app` metadata and the matching theme color. The app can be added to the iPad home screen and runs without browser chrome.
+- Backlog complete check is visible on touch; the timeline drag grip is 32px on touch screens.
+
+### Device saving
+
+- New `device.ts` stores a device profile in localStorage: id, name (for example "iPad · Safari"), platform, browser, screen size, first visit and last visit. It updates on every visit.
+- The browser is asked for persistent storage (`navigator.storage.persist`) so the workspace is not evicted under storage pressure.
+- IndexedDB stays the source of truth. A debounced localStorage safety copy (`emanotes-local-save-v1`) saves the full workspace, plus on page hide and tab switch. If IndexedDB comes back empty, hydration restores the copy into both the app and the database. If the database is unavailable, a good copy is never overwritten.
+- A running or paused focus timer is saved in localStorage (`emanotes-timer-v1`), restored after a reload, and cleared when stopped or idle.
+- Settings gained a "This device" card: device name, short device ID, screen size, kept-on-device badge, counts, last saved time, and a note on moving work with backups. The sidebar shows "Saved on this device" and the welcome copy now says the work is saved on this device.
+
+### Other fixes
+
+- Task drawer header shows a scheduled chip (time plus Unschedule) so a block can be removed on touch, where the timeline hover actions are hidden.
+- Sidebar view buttons now have accessible names.
+- Theme color meta now matches the app background (`#0a0a0c`).
+- Morning and evening ritual headings and remaining tracked labels were simplified.
+
+### Docs
+
+- README feature list updated for device saving, iPad support and the flat theme.
+
+### Verification
+
+- `npx tsc --noEmit --incremental false` passes.
+- `npm run build` passes; `out/manifest.webmanifest` and the icon PNGs are emitted and served with 200.
+- Preview browser checks (cache-busted local build):
+  - Fresh load on an iPad portrait size (820×1180): welcome guide, starter tasks, and the device profile saved (`Windows · Chrome`, screen `820 × 1180`). The device ID stayed the same after reload and `lastSeenAt` moved forward.
+  - After adding work, the local safety copy held the tasks, blocks, habits and notes with a fresh `savedAt`. Settings showed "This device" with the device name, ID, counts and last saved time.
+  - Deleted only IndexedDB (from a same-origin page without app code) and reloaded: all tasks came back from the safety copy, no welcome dialog, and the tasks were written back to IndexedDB.
+  - Added a task, started a focus timer, reloaded: the task was still there, the timer came back with `status: running`, and stopping it removed the saved timer key.
+  - iPad landscape (1180×820): sidebar with the "Saved on this device" line, Planner split view without tabs (300px backlog, readable titles), Board in three columns, Notes in two panes with a readable editor column, Habits and Analytics without overflow.
+  - iPad portrait (820×1180): Planner tabs visible, Board scrolls sideways in three snap columns, no horizontal overflow in any view.
+  - Touch emulation (`hover: none`, `pointer: coarse`): quick capture field computed 16px font size, timeline drag grip shown at 32×32.
+  - Task drawer for a scheduled task shows `5:45 PM · Unschedule` in the header.
+  - Phone (390×844): no horizontal overflow in any of the six views.
+  - No page errors in the checked flows.
+- Not checked: real iPad Safari hardware (home-screen install, touch drag and resize by finger), persistent storage grant in Safari, and restoring after Safari evicts site data.
+

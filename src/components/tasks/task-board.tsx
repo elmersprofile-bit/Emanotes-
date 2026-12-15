@@ -22,7 +22,7 @@ import {
   Repeat,
 } from "lucide-react";
 import { DeadlineBadge } from "@/components/ui/deadline-badge";
-import { EnergyBadge, PriorityBadge } from "@/components/ui/badges";
+import { PriorityBadge } from "@/components/ui/badges";
 import { useNow } from "@/hooks/use-now";
 import { describeRecurrence } from "@/lib/recurrence";
 import { getBlockingTasks, isTaskAtRisk } from "@/lib/selectors";
@@ -35,37 +35,14 @@ import { cn, formatMinutes } from "@/lib/utils";
 interface ColumnMeta {
   id: TaskStatus;
   title: string;
-  hint: string;
   icon: typeof CircleDashed;
   accent: string;
-  tint: string;
 }
 
 const COLUMNS: ColumnMeta[] = [
-  {
-    id: "todo",
-    title: "To do",
-    hint: "Captured, not started",
-    icon: CircleDashed,
-    accent: "text-sky-300",
-    tint: "bg-sky-500/10 border-sky-500/30",
-  },
-  {
-    id: "in_progress",
-    title: "In progress",
-    hint: "Being worked on now",
-    icon: Clock3,
-    accent: "text-amber-300",
-    tint: "bg-amber-500/10 border-amber-500/30",
-  },
-  {
-    id: "done",
-    title: "Done",
-    hint: "Completed tasks",
-    icon: CheckCircle2,
-    accent: "text-emerald-300",
-    tint: "bg-emerald-500/10 border-emerald-500/30",
-  },
+  { id: "todo", title: "To do", icon: CircleDashed, accent: "text-sky-300" },
+  { id: "in_progress", title: "In progress", icon: Clock3, accent: "text-amber-300" },
+  { id: "done", title: "Done", icon: CheckCircle2, accent: "text-emerald-300" },
 ];
 
 function BoardCardBody({
@@ -105,12 +82,11 @@ function BoardCardBody({
         <PriorityBadge priority={task.priority} />
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] text-muted">
+      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
         <span className="inline-flex items-center gap-1 tabular-nums">
           <Clock3 className="h-3 w-3" />
           {formatMinutes(task.estimateMinutes)}
         </span>
-        <EnergyBadge energy={task.energy} compact />
         {task.recurrence ? (
           <span title={describeRecurrence(task.recurrence)}>
             <Repeat className="h-3 w-3" />
@@ -136,20 +112,12 @@ function BoardCardBody({
         ) : null}
       </div>
 
-      {!compact && (task.deadline || task.tags.length > 0) ? (
+      {!compact && task.deadline ? (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <DeadlineBadge
             deadline={task.deadline}
             atRisk={isTaskAtRisk(task, now)}
           />
-          {task.tags.slice(0, 3).map((tag) => (
-            <span
-              key={tag}
-              className="rounded-full bg-surface-3 px-1.5 py-0.5 text-[10px] text-muted"
-            >
-              #{tag}
-            </span>
-          ))}
         </div>
       ) : null}
     </div>
@@ -193,7 +161,7 @@ function BoardCard({
         {...listeners}
         aria-label={`Drag ${task.title} to another column`}
         title="Drag to move between columns"
-        className="mt-0.5 grid h-8 w-7 shrink-0 cursor-grab touch-none place-items-center rounded-md text-muted/60 transition hover:bg-surface-3 hover:text-fg active:cursor-grabbing"
+        className="mt-0.5 grid h-9 w-8 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-muted/60 transition hover:bg-surface-3 hover:text-fg active:cursor-grabbing"
       >
         <GripVertical className="h-4 w-4" />
       </button>
@@ -233,27 +201,16 @@ function BoardColumn({
     <section
       ref={setNodeRef}
       className={cn(
-        "flex min-h-[420px] snap-start flex-col rounded-2xl border transition-colors",
+        "flex min-h-[360px] snap-start flex-col rounded-2xl border transition-colors",
         isOver
           ? "border-accent/60 bg-accent/[0.04]"
-          : "border-line bg-surface/40",
+          : "border-line bg-surface/50",
       )}
     >
-      <header className="flex items-center justify-between gap-2 border-b border-line/70 px-3 py-2.5">
+      <header className="flex items-center justify-between gap-2 border-b border-line px-3 py-3">
         <div className="flex min-w-0 items-center gap-2">
-          <span
-            className={cn(
-              "grid h-7 w-7 shrink-0 place-items-center rounded-lg border",
-              column.tint,
-              column.accent,
-            )}
-          >
-            <Icon className="h-3.5 w-3.5" />
-          </span>
-          <div className="min-w-0">
-            <h3 className="truncate text-sm font-semibold">{column.title}</h3>
-            <p className="truncate text-[10px] text-muted">{column.hint}</p>
-          </div>
+          <Icon className={cn("h-4 w-4 shrink-0", column.accent)} />
+          <h3 className="truncate text-sm font-semibold">{column.title}</h3>
         </div>
         <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-muted">
           {tasks.length}
@@ -369,7 +326,7 @@ export function TaskBoard({
       onDragEnd={(event) => void handleDragEnd(event)}
       onDragCancel={() => setActiveId(null)}
     >
-      <div className="grid snap-x snap-mandatory grid-flow-col auto-cols-[86%] gap-3 overflow-x-auto pb-2 sm:auto-cols-[70%] md:grid-flow-row md:auto-cols-auto md:grid-cols-3 md:overflow-visible md:pb-0">
+      <div className="grid snap-x snap-mandatory grid-flow-col auto-cols-[86%] gap-3 overflow-x-auto pb-2 sm:auto-cols-[70%] md:auto-cols-[55%] min-[1100px]:grid-flow-row min-[1100px]:auto-cols-auto min-[1100px]:grid-cols-3 min-[1100px]:overflow-visible min-[1100px]:pb-0">
         {COLUMNS.map((column) => (
           <BoardColumn
             key={column.id}

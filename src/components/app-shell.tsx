@@ -16,9 +16,11 @@ import {
   Plus,
   Search,
   Settings,
+  ShieldCheck,
   Sparkles,
   Sunrise,
   Sunset,
+  Tablet,
   Timer,
   Upload,
 } from "lucide-react";
@@ -48,17 +50,25 @@ import { Toast } from "@/components/ui/toast";
 import { useNow } from "@/hooks/use-now";
 import { useTimerTicker } from "@/hooks/use-timer-ticker";
 import {
+  formatDateTime,
   formatDayLabel,
   formatLongDate,
   hhmmToMinutes,
   minutesToHHMM,
   todayKey,
 } from "@/lib/dates";
+import {
+  initDevice,
+  requestPersistentStorage,
+  shortDeviceId,
+  wasStoragePersisted,
+  type DeviceProfile,
+} from "@/lib/device";
 import { computeDiscipline, scoreTone } from "@/lib/discipline";
 import { scheduleTaskAtNextSlot, startFocus } from "@/lib/focus-actions";
 import { findDailyLog, getBacklogTasks } from "@/lib/selectors";
-import { useAppStore } from "@/lib/store";
-import { useTimerStore } from "@/lib/timer-store";
+import { flushMirror, useAppStore } from "@/lib/store";
+import { restoreTimer, useTimerStore } from "@/lib/timer-store";
 import type { AccentId, Task, ViewId } from "@/lib/types";
 import { ACCENTS, ACCENT_META, applyAccent, VIEWS } from "@/lib/ui";
 import { useUiStore } from "@/lib/ui-store";
@@ -242,34 +252,35 @@ function Sidebar() {
   const openTaskCount = tasks.filter((t) => t.status !== "done").length;
 
   return (
-    <aside className="scroll-thin hidden w-[240px] shrink-0 flex-col overflow-y-auto border-r border-line/70 bg-surface/35 px-3 py-4 lg:flex">
-      <div className="flex items-center gap-2.5 px-1.5 pb-4">
-        <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-strong text-black shadow-lg shadow-accent/20">
+    <aside className="scroll-thin hidden w-[232px] shrink-0 flex-col overflow-y-auto border-r border-line bg-surface/40 px-3 py-4 lg:flex">
+      <div className="flex items-center gap-2.5 px-1.5 pb-5">
+        <div className="grid h-8 w-8 place-items-center rounded-lg bg-accent text-black">
           <Command className="h-4 w-4" strokeWidth={2.4} />
         </div>
         <div className="leading-tight">
-          <div className="text-[15px] font-bold tracking-tight">Emanotes</div>
-          <div className="mt-0.5 text-[10px] font-medium text-muted">Local workspace</div>
+          <div className="text-[15px] font-semibold tracking-tight">Emanotes</div>
+          <div className="mt-0.5 flex items-center gap-1 text-[11px] text-muted">
+            <ShieldCheck className="h-3 w-3 text-accent" />
+            Saved on this device
+          </div>
         </div>
       </div>
 
       <button
         type="button"
         onClick={() => setCommandOpen(true)}
-        className="press mb-4 flex items-center justify-between rounded-xl border border-line bg-surface-2/70 px-3 py-2.5 text-xs font-medium text-muted transition hover:border-accent/40 hover:bg-surface-2 hover:text-fg"
+        className="press mb-5 flex items-center justify-between rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-xs font-medium text-muted transition hover:border-line-strong hover:text-fg"
       >
         <span className="flex items-center gap-2">
           <Plus className="h-3.5 w-3.5 text-accent" />
           Quick capture
         </span>
-        <kbd className="rounded-md border border-line bg-surface-3 px-1.5 py-0.5 font-mono text-[10px]">
+        <kbd className="rounded border border-line bg-surface-3 px-1.5 py-0.5 font-mono text-[10px]">
           ⌘K
         </kbd>
       </button>
 
-      <div className="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted/70">
-        Workspace
-      </div>
+      <div className="px-2.5 pb-1.5 text-[11px] font-medium text-muted">Workspace</div>
       <nav className="space-y-0.5" aria-label="Views">
         {VIEWS.map((v) => {
           const Icon = VIEW_ICONS[v.id];
@@ -280,20 +291,15 @@ function Sidebar() {
               type="button"
               onClick={() => setView(v.id)}
               aria-current={active ? "page" : undefined}
+              aria-label={v.label}
               title={`${v.label} (${v.shortcut}) — ${v.hint}`}
               className={cn(
-                "relative flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] transition",
+                "flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] transition",
                 active
-                  ? "bg-accent/10 font-semibold text-fg"
-                  : "text-muted hover:bg-surface-2 hover:text-fg",
+                  ? "bg-surface-2 font-medium text-fg"
+                  : "text-muted hover:bg-surface-2/60 hover:text-fg",
               )}
             >
-              {active ? (
-                <span
-                  aria-hidden
-                  className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-accent"
-                />
-              ) : null}
               <Icon className={cn("h-4 w-4 shrink-0", active ? "text-accent" : "")} />
               <span className="flex-1">{v.label}</span>
               {v.id === "tasks" && openTaskCount > 0 ? (
@@ -306,14 +312,12 @@ function Sidebar() {
         })}
       </nav>
 
-      <div className="mt-5 px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted/70">
-        Routines
-      </div>
+      <div className="mt-6 px-2.5 pb-1.5 text-[11px] font-medium text-muted">Routines</div>
       <div className="space-y-0.5">
         <button
           type="button"
           onClick={() => setMorningOpen(true)}
-          className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-[13px] text-muted transition hover:bg-surface-2 hover:text-fg"
+          className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-[13px] text-muted transition hover:bg-surface-2/60 hover:text-fg"
         >
           <span className="flex items-center gap-2.5">
             <Sunrise className="h-4 w-4 text-amber-300/90" />
@@ -326,7 +330,7 @@ function Sidebar() {
         <button
           type="button"
           onClick={() => setEveningOpen(true)}
-          className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-[13px] text-muted transition hover:bg-surface-2 hover:text-fg"
+          className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-[13px] text-muted transition hover:bg-surface-2/60 hover:text-fg"
         >
           <span className="flex items-center gap-2.5">
             <Sunset className="h-4 w-4 text-indigo-300/90" />
@@ -342,7 +346,7 @@ function Sidebar() {
         <button
           type="button"
           onClick={() => setView("analytics")}
-          className="card card-hover w-full p-3 text-left"
+          className="w-full rounded-xl border border-line bg-surface p-3 text-left transition hover:border-line-strong"
           title="Open discipline analytics"
         >
           <div className="flex items-center gap-3">
@@ -358,11 +362,11 @@ function Sidebar() {
               </span>
             </ProgressRing>
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-semibold text-fg">Today&apos;s discipline</div>
+              <div className="text-xs font-medium text-fg">Today&apos;s discipline</div>
               <div className="mt-0.5 text-[11px] text-muted">
                 {breakdown.hasData ? tone.label : "No data yet"}
               </div>
-              <div className="mt-0.5 truncate text-[10px] text-muted/80">
+              <div className="mt-0.5 truncate text-[11px] text-muted">
                 {formatDayLabel(today, now)}
               </div>
             </div>
@@ -373,7 +377,7 @@ function Sidebar() {
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            className="flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface-2/50 px-2 py-2 text-[11px] font-medium text-muted transition hover:border-line-strong hover:text-fg"
+            className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line text-xs font-medium text-muted transition hover:border-line-strong hover:text-fg"
           >
             <Settings className="h-3.5 w-3.5" />
             Settings
@@ -381,7 +385,7 @@ function Sidebar() {
           <button
             type="button"
             onClick={() => setShortcutsOpen(true)}
-            className="flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface-2/50 px-2 py-2 text-[11px] font-medium text-muted transition hover:border-line-strong hover:text-fg"
+            className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line text-xs font-medium text-muted transition hover:border-line-strong hover:text-fg"
           >
             <CircleHelp className="h-3.5 w-3.5" />
             Shortcuts
@@ -399,7 +403,7 @@ function BottomNav() {
   return (
     <nav
       aria-label="Views"
-      className="relative z-40 shrink-0 border-t border-line/70 bg-bg/85 backdrop-blur-xl lg:hidden"
+      className="glass relative z-40 shrink-0 border-t border-line lg:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div className="grid grid-cols-6 gap-1 px-1.5 py-1.5">
@@ -415,13 +419,19 @@ function BottomNav() {
               aria-label={v.label}
               title={`${v.label} (${v.shortcut})`}
               className={cn(
-                "relative flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-[10px] font-medium transition",
+                "relative flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-[11px] font-medium transition",
                 active
-                  ? "bg-accent/10 text-accent"
+                  ? "text-fg"
                   : "text-muted active:bg-surface-2 active:text-fg",
               )}
             >
-              <Icon className="h-5 w-5" />
+              {active ? (
+                <span
+                  aria-hidden
+                  className="absolute top-0 h-[2px] w-6 rounded-full bg-accent"
+                />
+              ) : null}
+              <Icon className={cn("h-5 w-5", active && "text-accent")} />
               <span className="max-w-full truncate leading-none">{v.shortLabel}</span>
             </button>
           );
@@ -437,9 +447,16 @@ function SettingsDialog() {
   const setShortcutsOpen = useUiStore((s) => s.setShortcutsOpen);
   const settings = useAppStore((s) => s.settings);
   const updateSettings = useAppStore((s) => s.updateSettings);
+  const savedAt = useAppStore((s) => s.savedAt);
+  const tasks = useAppStore((s) => s.tasks);
+  const notes = useAppStore((s) => s.notes);
+  const habits = useAppStore((s) => s.habits);
+  const blocks = useAppStore((s) => s.blocks);
   const showToast = useUiStore((s) => s.showToast);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [device, setDevice] = useState<DeviceProfile | null>(null);
+  const [persisted, setPersisted] = useState<boolean | null>(null);
   const [dayStart, setDayStart] = useState("06:00");
   const [dayEnd, setDayEnd] = useState("23:00");
   const [slotMinutes, setSlotMinutes] = useState<15 | 30>(15);
@@ -455,6 +472,14 @@ function SettingsDialog() {
     setPomodoroWork(String(settings.pomodoroWorkMinutes));
     setPomodoroBreak(String(settings.pomodoroBreakMinutes));
     setAccent(settings.accent ?? "emerald");
+    setDevice(initDevice());
+    let active = true;
+    void wasStoragePersisted().then((value) => {
+      if (active) setPersisted(value);
+    });
+    return () => {
+      active = false;
+    };
   }, [open, settings]);
 
   const startMin = hhmmToMinutes(dayStart);
@@ -524,21 +549,16 @@ function SettingsDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="content-anim fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[min(540px,calc(100vw-1rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto scroll-thin rounded-2xl border border-line-strong bg-surface p-5 shadow-2xl shadow-black/60 sm:p-6">
-        <div className="flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent/15 text-accent">
-            <Settings className="h-4 w-4" />
-          </span>
-          <div>
-            <DialogTitle className="text-lg font-bold">Settings</DialogTitle>
-            <DialogDescription className="mt-0.5 text-xs text-muted">
-              Waking hours, focus timer, theme and local backups.
-            </DialogDescription>
-          </div>
+        <div>
+          <DialogTitle className="text-lg font-semibold tracking-tight">Settings</DialogTitle>
+          <DialogDescription className="mt-0.5 text-xs text-muted">
+            Waking hours, focus timer, theme, device and backups.
+          </DialogDescription>
         </div>
 
         <section className="mt-5 rounded-xl border border-line bg-surface-2/40 p-3.5">
-          <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-            <Timer className="h-3.5 w-3.5" />
+          <h3 className="flex items-center gap-1.5 text-xs font-semibold text-fg/90">
+            <Timer className="h-3.5 w-3.5 text-muted" />
             Day &amp; focus
           </h3>
           <div className="mt-2.5 grid grid-cols-2 gap-3 sm:gap-4">
@@ -598,8 +618,8 @@ function SettingsDialog() {
         </section>
 
         <section className="mt-3 rounded-xl border border-line bg-surface-2/40 p-3.5">
-          <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-            <Palette className="h-3.5 w-3.5" />
+          <h3 className="flex items-center gap-1.5 text-xs font-semibold text-fg/90">
+            <Palette className="h-3.5 w-3.5 text-muted" />
             Accent theme
           </h3>
           <div className="mt-2.5 grid grid-cols-5 gap-2">
@@ -639,13 +659,47 @@ function SettingsDialog() {
         </section>
 
         <section className="mt-3 rounded-xl border border-line bg-surface-2/40 p-3.5">
-          <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-            <Download className="h-3.5 w-3.5" />
+          <h3 className="flex items-center gap-1.5 text-xs font-semibold text-fg/90">
+            <Tablet className="h-3.5 w-3.5 text-muted" />
+            This device
+          </h3>
+          <div className="mt-2.5 flex items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-surface text-accent">
+              <Tablet className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-fg">
+                {device?.name ?? "This device"}
+              </p>
+              <p className="mt-0.5 text-[11px] text-muted">
+                Device {device ? shortDeviceId(device.id) : "—"}
+                {device?.screen ? ` · ${device.screen}` : ""}
+              </p>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+              <ShieldCheck className="h-3 w-3" />
+              {persisted ? "Kept on device" : "Kept in browser"}
+            </span>
+          </div>
+          <p className="mt-2.5 text-[11px] leading-relaxed text-muted">
+            {tasks.length} tasks · {notes.length} notes · {habits.length} habits ·{" "}
+            {blocks.length} blocks
+            {savedAt ? ` · last saved ${formatDateTime(savedAt)}` : ""}
+          </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted">
+            Your work is tied to this device and loads again when you return. To use it
+            on another device, export a backup below and import it there.
+          </p>
+        </section>
+
+        <section className="mt-3 rounded-xl border border-line bg-surface-2/40 p-3.5">
+          <h3 className="flex items-center gap-1.5 text-xs font-semibold text-fg/90">
+            <Download className="h-3.5 w-3.5 text-muted" />
             Data &amp; backup
           </h3>
           <p className="mt-2 text-[11px] leading-relaxed text-muted">
-            Everything stays in this browser. Download a JSON backup to move your data to
-            another device, or restore a previous backup.
+            Your work is saved on this device automatically. Export a JSON backup to keep
+            a copy or move it to another device, or restore a previous backup.
           </p>
           <div className="mt-2.5 flex flex-wrap gap-2">
             <button
@@ -676,8 +730,8 @@ function SettingsDialog() {
         </section>
 
         <section className="mt-3 rounded-xl border border-line bg-surface-2/40 p-3.5">
-          <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-            <CircleHelp className="h-3.5 w-3.5" />
+          <h3 className="flex items-center gap-1.5 text-xs font-semibold text-fg/90">
+            <CircleHelp className="h-3.5 w-3.5 text-muted" />
             Help
           </h3>
           <div className="mt-2.5 flex flex-wrap gap-2">
@@ -745,30 +799,20 @@ function TopBar() {
   const setSettingsOpen = useUiStore((s) => s.setSettingsOpen);
   const now = useNow(60000);
   const meta = VIEWS.find((v) => v.id === view) ?? VIEWS[0];
-  const Icon = VIEW_ICONS[meta.id];
 
   return (
     <header
-      className="glass flex min-h-14 shrink-0 items-center gap-2 border-b border-line/70 px-3 sm:gap-3 sm:px-5"
+      className="glass flex min-h-14 shrink-0 items-center gap-2 border-b border-line px-3 sm:gap-3 sm:px-5"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent/12 text-accent">
-          <Icon className="h-4 w-4" />
+      <div className="flex min-w-0 flex-1 items-baseline gap-2">
+        <span className="truncate text-[15px] font-semibold tracking-tight">
+          {meta.label}
         </span>
-        <span className="truncate text-sm font-semibold">{meta.label}</span>
-      </div>
-      <div className="hidden min-w-0 items-center gap-2.5 lg:flex">
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent/12 text-accent">
-          <Icon className="h-4 w-4" />
-        </span>
-        <div className="min-w-0">
-          <div className="truncate text-sm font-semibold leading-tight">{meta.label}</div>
-          <div className="truncate text-[11px] text-muted">{meta.hint}</div>
-        </div>
+        <span className="hidden truncate text-xs text-muted xl:inline">{meta.hint}</span>
       </div>
 
-      <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-2">
         <LanguageSwitcher />
         <span className="hidden text-xs text-muted xl:inline">
           {formatLongDate(todayKey(now))}
@@ -776,17 +820,17 @@ function TopBar() {
         <button
           type="button"
           onClick={() => setCommandOpen(true)}
-          className="hidden h-9 items-center gap-2 rounded-xl border border-line bg-surface-2/60 px-2.5 text-xs text-muted transition hover:border-line-strong hover:bg-surface-2 hover:text-fg md:flex"
+          className="hidden h-10 items-center gap-2 rounded-xl border border-line bg-surface-2/50 px-3 text-xs text-muted transition hover:border-line-strong hover:text-fg md:flex"
           title="Search tasks and notes, or create a task (⌘K)"
         >
           <Search className="h-3.5 w-3.5" />
           Search or add…
-          <kbd className="rounded bg-surface-3 px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd>
+          <kbd className="rounded border border-line bg-surface-3 px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd>
         </button>
         <button
           type="button"
           onClick={() => setCommandOpen(true)}
-          className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-surface-2/60 text-muted transition hover:border-line-strong hover:text-fg md:hidden"
+          className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-surface-2/50 text-muted transition hover:border-line-strong hover:text-fg md:hidden"
           title="Search or create (⌘K)"
           aria-label="Search or create a task"
         >
@@ -795,18 +839,18 @@ function TopBar() {
         <button
           type="button"
           onClick={() => setCommandOpen(true)}
-          className="press btn-primary flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-black transition hover:brightness-105 sm:h-9"
+          className="press btn-primary flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition hover:brightness-105"
           title="Quick capture a task (N)"
           aria-label="New task"
         >
-          <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+          <Plus className="h-4 w-4" />
           <span className="hidden sm:inline">New task</span>
           <span className="sm:hidden">New</span>
         </button>
         <button
           type="button"
           onClick={() => setSettingsOpen(true)}
-          className="grid h-10 w-10 place-items-center rounded-xl border border-line text-muted transition hover:border-line-strong hover:bg-surface-2 hover:text-fg sm:h-9 sm:w-9"
+          className="grid h-10 w-10 place-items-center rounded-xl border border-line text-muted transition hover:border-line-strong hover:bg-surface-2 hover:text-fg"
           title="Settings"
           aria-label="Open settings"
         >
@@ -820,11 +864,11 @@ function TopBar() {
 function LoadingScreen() {
   return (
     <div className="app-bg flex h-dvh w-full flex-col items-center justify-center gap-3 text-fg">
-      <div className="accent-pulse grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-accent to-accent-strong text-black shadow-lg shadow-accent/25">
-        <Command className="h-5 w-5" />
+      <div className="grid h-11 w-11 place-items-center rounded-xl bg-accent text-black">
+        <Command className="h-5 w-5" strokeWidth={2.4} />
       </div>
-      <div className="text-base font-bold tracking-tight">Emanotes</div>
-      <div className="text-xs text-muted">Opening your local workspace…</div>
+      <div className="text-base font-semibold tracking-tight">Emanotes</div>
+      <div className="text-xs text-muted">Opening your workspace…</div>
     </div>
   );
 }
@@ -837,11 +881,30 @@ export function AppShell() {
   useGlobalHotkeys();
 
   useEffect(() => {
+    // Remember this device and ask the browser to keep the workspace data.
+    initDevice();
+    void requestPersistentStorage();
+    const flush = () => flushMirror();
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flushMirror();
+    };
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("beforeunload", flush);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("beforeunload", flush);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
         await useAppStore.getState().hydrate();
         if (!cancelled) {
+          restoreTimer();
           await useAppStore.getState().ensureDailyNote();
         }
       } catch (error) {

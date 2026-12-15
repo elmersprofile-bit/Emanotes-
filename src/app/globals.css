@@ -3,12 +3,12 @@
 @theme {
   --color-bg: #0a0a0c;
   --color-surface: #111114;
-  --color-surface-2: #17171c;
-  --color-surface-3: #22222a;
-  --color-line: #26262f;
-  --color-line-strong: #3a3a47;
+  --color-surface-2: #17171b;
+  --color-surface-3: #222228;
+  --color-line: #25252c;
+  --color-line-strong: #363641;
   --color-fg: #f4f4f5;
-  --color-muted: #a1a1aa;
+  --color-muted: #9f9fa9;
   --color-accent: #34d399;
   --color-accent-strong: #10b981;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
@@ -19,6 +19,10 @@
 html,
 body {
   height: 100%;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -33,45 +37,48 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Soft ambient light that follows the active accent color. */
+/* Calm dark canvas with a faint accent light at the top. */
 .app-bg {
   background-color: var(--color-bg);
-  background-image:
-    radial-gradient(
-      1100px 600px at 8% -12%,
-      color-mix(in srgb, var(--color-accent) 9%, transparent),
-      transparent 64%
-    ),
-    radial-gradient(
-      900px 520px at 100% 0%,
-      color-mix(in srgb, #6366f1 7%, transparent),
-      transparent 62%
-    ),
-    radial-gradient(
-      900px 600px at 50% 118%,
-      color-mix(in srgb, var(--color-accent) 4%, transparent),
-      transparent 65%
-    );
+  background-image: radial-gradient(
+    1100px 480px at 50% -12%,
+    color-mix(in srgb, var(--color-accent) 5%, transparent),
+    transparent 70%
+  );
   background-attachment: fixed;
 }
 
 /* Accessible focus outline for keyboard users. */
 :where(button, a, input, select, textarea, [role="button"], [tabindex]):focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-accent) 75%, white);
+  outline: 2px solid color-mix(in srgb, var(--color-accent) 80%, white);
   outline-offset: 2px;
 }
 
-/* Subtle kbd keycap look. */
 kbd {
   font-variant-numeric: tabular-nums;
 }
 
-/* Phones and tablets: stop iOS from zooming in when a field gets focus. */
-@media (max-width: 767px) {
-  input:not([type="checkbox"]):not([type="radio"]),
+/*
+ * Phones, tablets and other touch screens: stop iOS and iPadOS from zooming
+ * in when a field gets focus (fields below 16px trigger the zoom).
+ */
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
   select,
   textarea {
     font-size: 16px !important;
+  }
+}
+
+@media (pointer: coarse) {
+  button,
+  [role="button"],
+  a {
+    touch-action: manipulation;
+  }
+  button,
+  [role="button"] {
+    -webkit-touch-callout: none;
   }
 }
 
@@ -83,7 +90,7 @@ kbd {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 28%, transparent);
 }
 
 button {
@@ -130,7 +137,7 @@ select {
 @keyframes content-in {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.98);
+    transform: translateY(4px) scale(0.99);
   }
   to {
     opacity: 1;
@@ -139,7 +146,7 @@ select {
 }
 @keyframes drawer-in {
   from {
-    transform: translateX(24px);
+    transform: translateX(20px);
     opacity: 0;
   }
   to {
@@ -148,13 +155,13 @@ select {
   }
 }
 .overlay-anim {
-  animation: overlay-in 140ms ease-out;
+  animation: overlay-in 120ms ease-out;
 }
 .content-anim {
-  animation: content-in 170ms ease-out;
+  animation: content-in 150ms ease-out;
 }
 .drawer-anim {
-  animation: drawer-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: drawer-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Rich text editor (Tiptap) */
@@ -269,18 +276,18 @@ select {
 
 /* --------------------------------------------------------------- UI polish */
 .fade-up {
-  animation: fade-up 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fade-up 180ms ease-out both;
 }
 .fade-in {
-  animation: fade-in 220ms ease-out both;
+  animation: fade-in 160ms ease-out both;
 }
 .pop-in {
-  animation: pop-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pop-in 160ms ease-out both;
 }
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -298,88 +305,46 @@ select {
 @keyframes pop-in {
   from {
     opacity: 0;
-    transform: scale(0.94);
+    transform: scale(0.97);
   }
   to {
     opacity: 1;
     transform: scale(1);
   }
 }
-@keyframes accent-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 35%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 0%, transparent);
-  }
-}
-.accent-pulse {
-  animation: accent-pulse 2.4s ease-in-out infinite;
-}
 
-/* Frosted panel surface for headers, sidebars and dialogs. */
+/* Frosted bar for the top bar and bottom navigation. */
 .glass {
-  background: color-mix(in srgb, var(--color-bg) 76%, transparent);
-  backdrop-filter: blur(18px) saturate(1.1);
-  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
-/* Hero gradient card with a faint accent wash in the corner. */
+/* Flat hero panel. */
 .panel-hero {
-  background:
-    radial-gradient(
-      460px 220px at 100% 0%,
-      color-mix(in srgb, var(--color-accent) 11%, transparent),
-      transparent 70%
-    ),
-    linear-gradient(155deg, #17171d, #101014);
+  background: var(--color-surface);
   border: 1px solid var(--color-line);
-  box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset;
 }
 
-/* Status cards with a soft top highlight. */
+/* Flat cards with a quiet hover state. */
 .card {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 42%),
-    var(--color-surface);
+  background: var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: 1rem;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
 }
 .card-hover {
   transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    transform 160ms ease,
-    box-shadow 160ms ease;
+    border-color 150ms ease,
+    background-color 150ms ease;
 }
 .card-hover:hover {
   border-color: var(--color-line-strong);
-  box-shadow: 0 10px 28px -20px rgba(0, 0, 0, 0.9);
-}
-
-.text-gradient {
-  background: linear-gradient(
-    100deg,
-    color-mix(in srgb, var(--color-accent) 88%, white),
-    color-mix(in srgb, var(--color-accent) 60%, #93c5fd)
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 
 /* Primary button surface used across views. */
 .btn-primary {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--color-accent) 94%, white),
-    var(--color-accent)
-  );
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.22) inset,
-    0 8px 20px -12px color-mix(in srgb, var(--color-accent) 70%, transparent);
+  background: var(--color-accent);
+  color: #0a0a0c;
 }
 
 /* Soft scrollbar without arrows on the horizontal board strips. */
@@ -395,7 +360,7 @@ select {
   transition: transform 120ms ease, filter 120ms ease;
 }
 .press:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 @media (prefers-reduced-motion: reduce) {

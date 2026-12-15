@@ -198,7 +198,7 @@ export function TasksView() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 space-y-3 border-b border-line/70 bg-bg/40 px-3 py-3.5 backdrop-blur-xl sm:px-6 sm:py-4">
+      <div className="shrink-0 space-y-3 border-b border-line px-3 py-3.5 sm:px-6 sm:py-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="text-lg font-semibold tracking-tight">Tasks</h1>
@@ -233,13 +233,13 @@ export function TasksView() {
               onChange={(e) => setQuickAdd(e.target.value)}
               placeholder='Add a task — try "Draft report !p1 45m due 5pm"'
               aria-label="Quick add task"
-              className="h-10 w-full rounded-xl border border-line bg-surface-2/80 pl-9 pr-3 text-sm text-fg outline-none transition placeholder:text-muted focus:border-accent/60 focus:ring-2 focus:ring-accent/15 sm:h-11"
+              className="h-11 w-full rounded-xl border border-line bg-surface-2/80 pl-9 pr-3 text-sm text-fg outline-none transition placeholder:text-muted focus:border-accent/60"
             />
           </div>
           <button
             type="submit"
             disabled={!quickAdd.trim()}
-            className="press btn-primary inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-black transition hover:brightness-105 disabled:opacity-50 sm:h-11 sm:px-4"
+            className="press btn-primary inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition hover:brightness-105 disabled:opacity-50 sm:px-4"
           >
             <Plus className="h-3.5 w-3.5" />
             Add task
@@ -268,7 +268,7 @@ export function TasksView() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search tasks…"
               aria-label="Search tasks"
-              className={cn(inputClass, "h-10 w-full pl-8 pr-7 sm:h-9")}
+              className={cn(inputClass, "h-10 w-full pl-8 pr-7")}
             />
             {search ? (
               <button
@@ -287,7 +287,7 @@ export function TasksView() {
             onClick={() => setFiltersOpen((open) => !open)}
             aria-expanded={filtersOpen}
             className={cn(
-              "inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition sm:h-9",
+              "inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition",
               filtersOpen || activeFilterCount > 0
                 ? "border-accent/40 bg-accent/10 text-accent"
                 : "border-line bg-surface-2/60 text-muted hover:border-line-strong hover:text-fg",
@@ -317,7 +317,7 @@ export function TasksView() {
                 aria-pressed={viewMode === mode}
                 title={mode === "matrix" ? "Eisenhower matrix" : `${label} view`}
                 className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs transition sm:h-8",
+                  "inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-xs transition",
                   viewMode === mode
                     ? "bg-surface-3 font-medium text-fg"
                     : "text-muted hover:text-fg",
@@ -445,7 +445,7 @@ export function TasksView() {
                       title={PRIORITY_META[priority].label}
                       onClick={() => togglePriority(priority)}
                       className={cn(
-                        "inline-flex h-9 items-center rounded-lg border px-2.5 text-[11px] font-semibold transition",
+                        "inline-flex h-10 items-center rounded-lg border px-3 text-[11px] font-semibold transition",
                         active
                           ? PRIORITY_META[priority].badge
                           : "border-line bg-surface-2 text-muted hover:text-fg",
@@ -535,7 +535,7 @@ function TasksEmptyState({
   return (
     <div className="grid h-full min-h-[260px] place-items-center rounded-2xl border border-dashed border-line bg-surface/30">
       <div className="max-w-sm px-6 text-center">
-        <div className="mx-auto grid h-11 w-11 place-items-center rounded-2xl border border-line bg-surface-2 text-accent">
+        <div className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-surface-2 text-muted">
           <List className="h-5 w-5" />
         </div>
         <p className="mt-3 text-sm font-semibold text-fg">
@@ -558,7 +558,7 @@ function TasksEmptyState({
           <button
             type="button"
             onClick={onAdd}
-            className="press btn-primary mt-3 inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-black transition hover:brightness-105"
+            className="press btn-primary mt-3 inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold transition hover:brightness-105"
           >
             <Plus className="h-3.5 w-3.5" />
             Add your first task
@@ -598,8 +598,8 @@ function TaskListRow({
   return (
     <div
       className={cn(
-        "card-hover group relative flex items-start gap-2 overflow-hidden rounded-xl border border-line bg-surface py-3 pl-3.5 pr-2.5 transition hover:border-line-strong hover:bg-surface-2/40 sm:gap-3 sm:py-2.5 sm:pl-4 sm:pr-3",
-        done && "opacity-75",
+        "card-hover group relative flex items-start gap-2.5 overflow-hidden rounded-xl border border-line bg-surface py-3 pl-3.5 pr-2.5 sm:gap-3 sm:py-3 sm:pl-4 sm:pr-3",
+        done && "opacity-70",
       )}
     >
       <span
@@ -616,7 +616,7 @@ function TaskListRow({
         aria-label={done ? `Reopen ${task.title}` : `Complete ${task.title}`}
         title={blocked ? "Blocked by an open task" : done ? "Reopen task" : "Mark done"}
         className={cn(
-          "mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md border transition sm:h-5 sm:w-5",
+          "mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg border transition",
           done
             ? "border-accent bg-accent text-black"
             : blocked
@@ -754,10 +754,10 @@ function TaskListRow({
 const inputClass =
   "rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-fg placeholder:text-muted outline-none transition focus:border-accent/60";
 const selectClass =
-  "h-9 rounded-lg border border-line bg-surface-2 px-2 text-xs text-fg outline-none transition focus:border-accent/60";
+  "h-10 rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-fg outline-none transition focus:border-accent/60";
 const chipBase =
-  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition";
+  "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs transition";
 const secondaryBtn =
-  "inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface-2/60 px-3 text-xs font-medium text-fg transition hover:border-line-strong sm:h-9";
+  "inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface-2/60 px-3 text-xs font-medium text-fg transition hover:border-line-strong";
 const iconBtn =
-  "grid h-9 w-9 place-items-center rounded-lg border border-line bg-surface-2 text-muted transition hover:border-line-strong hover:text-fg lg:h-8 lg:w-8";
+  "grid h-10 w-10 place-items-center rounded-lg text-muted transition hover:bg-surface-2 hover:text-fg";

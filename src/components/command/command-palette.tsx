@@ -405,7 +405,7 @@ export function CommandPalette() {
               return (
                 <Fragment key={item.id}>
                   {showGroup ? (
-                    <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-muted">
+                    <div className="px-2 pb-1 pt-2.5 text-[11px] font-medium text-muted">
                       {item.group}
                     </div>
                   ) : null}

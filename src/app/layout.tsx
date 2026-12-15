@@ -7,14 +7,29 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Emanotes · Discipline OS",
   description:
-    "Local-first discipline, task, time-blocking and knowledge management system.",
+    "Private, local-first workspace for tasks, time blocks, habits and notes. Your work is saved on your device.",
+  applicationName: "Emanotes",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Emanotes",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#050507",
+  themeColor: "#0a0a0c",
 };
 
 export default function RootLayout({

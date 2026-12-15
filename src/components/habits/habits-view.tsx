@@ -144,44 +144,33 @@ export function HabitsView() {
       <div className="mx-auto max-w-6xl space-y-5 p-4 sm:space-y-6 sm:p-6">
         {/* Header */}
         <div className="fade-up flex flex-wrap items-end justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-amber-500/25 bg-amber-500/10 text-amber-300">
-              <Flame className="h-5 w-5" />
-            </span>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
-                Habits &amp; Streaks
-              </h1>
-              <p className="mt-1 text-sm text-muted">
-                Daily non-negotiables. Check them off and keep the chain alive.
-              </p>
-            </div>
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Habits</h1>
+            <p className="mt-1 text-sm text-muted">
+              Daily actions to keep. Check them off and keep the chain alive.
+            </p>
           </div>
-          <div className="card flex items-center gap-2 px-4 py-2.5 text-sm">
+          <div className="flex items-baseline gap-1.5 text-sm">
             <span className="text-muted">Today</span>
-            <span className="font-bold tabular-nums text-fg">
+            <span className="font-semibold tabular-nums text-fg">
               {doneToday}/{dueToday.length}
             </span>
-            <span className="text-muted">habits done</span>
+            <span className="text-muted">done</span>
           </div>
         </div>
 
         {/* Weekly stats */}
         <div className="fade-up grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
-          <div className="card p-3">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
-              Active habits
-            </div>
-            <div className="mt-1.5 text-2xl font-bold leading-none tabular-nums">
+          <div className="card p-3.5 sm:p-4">
+            <div className="text-xs text-muted">Active habits</div>
+            <div className="mt-2 text-2xl font-semibold leading-none tabular-nums">
               {activeHabits.length}
             </div>
           </div>
-          <div className="card p-3">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
-              Current best streak
-            </div>
-            <div className="mt-1.5 flex items-baseline gap-1.5">
-              <span className="text-2xl font-bold leading-none tabular-nums text-amber-300">
+          <div className="card p-3.5 sm:p-4">
+            <div className="text-xs text-muted">Best current streak</div>
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <span className="text-2xl font-semibold leading-none tabular-nums text-amber-300">
                 {bestCurrentStreak}
               </span>
               <span className="text-xs text-muted">
@@ -189,12 +178,10 @@ export function HabitsView() {
               </span>
             </div>
           </div>
-          <div className="card p-3">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
-              7-day completion
-            </div>
-            <div className="mt-1.5 flex items-baseline gap-1.5">
-              <span className="text-2xl font-bold leading-none tabular-nums text-accent">
+          <div className="card p-3.5 sm:p-4">
+            <div className="text-xs text-muted">7-day completion</div>
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <span className="text-2xl font-semibold leading-none tabular-nums text-accent">
                 {weekStats.rate !== null ? `${weekStats.rate}%` : "—"}
               </span>
               <span className="text-xs text-muted">
@@ -202,12 +189,10 @@ export function HabitsView() {
               </span>
             </div>
           </div>
-          <div className="card p-3">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
-              All-time best
-            </div>
-            <div className="mt-1.5 flex items-baseline gap-1.5">
-              <span className="text-2xl font-bold leading-none tabular-nums">
+          <div className="card p-3.5 sm:p-4">
+            <div className="text-xs text-muted">All-time best</div>
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <span className="text-2xl font-semibold leading-none tabular-nums">
                 {bestEverStreak}
               </span>
               <span className="text-xs text-muted">
@@ -220,7 +205,7 @@ export function HabitsView() {
         {/* Add habit */}
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-5"
+          className="space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-5"
         >
           <div className="flex items-center gap-2 text-sm font-semibold">
             <Plus className="h-4 w-4 text-accent" />
@@ -233,11 +218,11 @@ export function HabitsView() {
               onChange={(e) => setName(e.target.value)}
               placeholder="Habit name — e.g. Morning pages, 6:00 AM workout, No sugar"
               aria-label="Habit name"
-              className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none sm:h-9"
+              className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none"
             />
             <button
               type="submit"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-black transition hover:bg-accent-strong sm:h-9"
+              className="press btn-primary inline-flex h-11 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold transition hover:brightness-105"
             >
               <Plus className="h-4 w-4" />
               Add habit
@@ -246,7 +231,7 @@ export function HabitsView() {
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-medium uppercase tracking-wider text-muted">
+              <span className="text-xs font-medium text-muted">
                 Color
               </span>
               <div className="flex items-center gap-1.5">
@@ -258,7 +243,7 @@ export function HabitsView() {
                     aria-pressed={color === c}
                     onClick={() => setColor(c)}
                     className={cn(
-                      "h-7 w-7 rounded-full border border-white/10 transition sm:h-6 sm:w-6",
+                      "h-8 w-8 rounded-full border border-white/10 transition",
                       color === c &&
                         "ring-2 ring-fg ring-offset-2 ring-offset-surface",
                     )}
@@ -269,7 +254,7 @@ export function HabitsView() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium uppercase tracking-wider text-muted">
+              <span className="text-xs font-medium text-muted">
                 Repeat
               </span>
               <div className="flex flex-wrap items-center gap-1">
@@ -282,7 +267,7 @@ export function HabitsView() {
                       aria-pressed={active}
                       onClick={() => toggleDay(day)}
                       className={cn(
-                        "h-9 min-w-10 rounded-md border px-2 text-xs font-medium transition sm:h-7 sm:min-w-9",
+                        "h-10 min-w-11 rounded-lg border px-2.5 text-xs font-medium transition",
                         active
                           ? "border-line-strong bg-surface-3 text-fg"
                           : "border-line bg-transparent text-muted hover:text-fg",
@@ -316,7 +301,7 @@ export function HabitsView() {
               return (
                 <section
                   key={habit.id}
-                  className="space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-5"
+                  className="space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-5"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
@@ -354,9 +339,9 @@ export function HabitsView() {
                         onClick={() => void toggleHabit(habit.id, today)}
                         aria-pressed={isDone}
                         className={cn(
-                          "inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold transition sm:h-9 sm:py-1.5",
+                          "inline-flex h-10 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-medium transition",
                           isDone
-                            ? "shadow-[0_0_20px_-8px_currentColor]"
+                            ? ""
                             : "border-line bg-surface-2 text-muted hover:border-line-strong hover:text-fg",
                         )}
                         style={
@@ -381,7 +366,7 @@ export function HabitsView() {
                         onClick={() => void handleDelete(habit)}
                         aria-label={`Delete habit ${habit.name}`}
                         title="Delete habit"
-                        className="grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-red-500/10 hover:text-red-400"
+                        className="grid h-10 w-10 place-items-center rounded-lg text-muted transition hover:bg-red-500/10 hover:text-red-400"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -389,12 +374,10 @@ export function HabitsView() {
                   </div>
 
                   {/* Last 7 days quick check */}
-                  <div className="rounded-xl border border-line/70 bg-surface-2/40 p-3">
+                  <div className="rounded-xl border border-line bg-surface-2/30 p-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
-                        Last 7 days
-                      </span>
-                      <span className="text-[10px] text-muted">
+                      <span className="text-xs font-medium text-fg">Last 7 days</span>
+                      <span className="text-[11px] text-muted">
                         Tap a day to check or uncheck
                       </span>
                     </div>

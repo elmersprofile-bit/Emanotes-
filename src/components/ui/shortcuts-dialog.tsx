@@ -53,16 +53,11 @@ export function ShortcutsDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="content-anim fixed left-1/2 top-1/2 z-50 max-h-[88dvh] w-[min(620px,calc(100vw-1rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto scroll-thin rounded-2xl border border-line-strong bg-surface p-5 shadow-2xl shadow-black/60 sm:p-6">
-        <div className="flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent/15 text-accent">
-            <Keyboard className="h-4.5 w-4.5" />
-          </span>
-          <div>
-            <DialogTitle className="text-lg font-bold">Keyboard shortcuts</DialogTitle>
-            <DialogDescription className="mt-0.5 text-xs text-muted">
-              Move faster without leaving the keyboard.
-            </DialogDescription>
-          </div>
+        <div>
+          <DialogTitle className="text-lg font-semibold tracking-tight">Keyboard shortcuts</DialogTitle>
+          <DialogDescription className="mt-0.5 text-xs text-muted">
+            Move faster without leaving the keyboard.
+          </DialogDescription>
         </div>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -76,7 +71,7 @@ export function ShortcutsDialog() {
                   group.title === "Navigate" && "sm:row-span-2",
                 )}
               >
-                <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+                <h3 className="flex items-center gap-1.5 text-xs font-semibold text-muted">
                   <Icon className="h-3.5 w-3.5" />
                   {group.title}
                 </h3>

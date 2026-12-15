@@ -38,7 +38,7 @@ export function BacklinksPanel({
 
   return (
     <section className={cn("mt-4 border-t border-line pt-4 text-sm", className)}>
-      <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
+      <h3 className="mb-2 flex items-center gap-2 text-xs font-medium text-muted">
         <CornerDownRight className="h-3.5 w-3.5" />
         Backlinks
         <span className="rounded-full bg-surface-3 px-1.5 py-0.5 text-[10px] font-bold text-muted">

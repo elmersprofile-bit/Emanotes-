@@ -88,7 +88,7 @@ export function EveningWizard() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="content-anim fixed left-1/2 top-1/2 z-50 flex max-h-[92dvh] w-[min(760px,calc(100vw-1rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line-strong bg-surface shadow-2xl shadow-black/60 sm:max-h-[88vh] sm:w-[min(760px,94vw)]">
         <div className="border-b border-line px-4 pb-4 pt-4 pr-12 sm:px-6 sm:pt-5 sm:pr-14">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300">
+          <div className="flex items-center gap-2 text-xs font-medium text-muted">
             <Moon className="h-4 w-4" />
             Evening Ritual
           </div>

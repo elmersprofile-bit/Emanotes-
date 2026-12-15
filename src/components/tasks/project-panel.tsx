@@ -219,7 +219,7 @@ export function ProjectPanel({
                 <div className="space-y-1">
                   <label
                     htmlFor="project-description"
-                    className="text-[11px] uppercase tracking-wider text-muted"
+                    className="text-xs font-medium text-muted"
                   >
                     Description
                   </label>
@@ -237,7 +237,7 @@ export function ProjectPanel({
                 </div>
 
                 <div className="space-y-1">
-                  <p className="text-[11px] uppercase tracking-wider text-muted">
+                  <p className="text-xs font-medium text-muted">
                     Project document
                   </p>
                   <div className="rounded-xl border border-line bg-surface-2/60 p-3">

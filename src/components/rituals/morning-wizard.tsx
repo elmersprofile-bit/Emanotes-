@@ -124,9 +124,9 @@ export function MorningWizard() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="content-anim fixed left-1/2 top-1/2 z-50 flex max-h-[92dvh] w-[min(760px,calc(100vw-1rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line-strong bg-surface shadow-2xl shadow-black/60 sm:max-h-[88vh] sm:w-[min(760px,94vw)]">
         <div className="border-b border-line px-4 pb-4 pt-4 pr-12 sm:px-6 sm:pt-5 sm:pr-14">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-accent">
-            <Sunrise className="h-4 w-4" />
-            Morning Ritual
+          <div className="flex items-center gap-2 text-xs font-medium text-muted">
+            <Sunrise className="h-4 w-4 text-amber-300" />
+            Morning ritual
           </div>
           <DialogTitle className="mt-1 text-xl font-bold text-fg">Morning Planning</DialogTitle>
           <DialogDescription className="mt-0.5 text-sm text-muted">

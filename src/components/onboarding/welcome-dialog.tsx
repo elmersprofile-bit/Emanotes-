@@ -90,23 +90,20 @@ export function WelcomeDialog() {
         if (!next) void updateSettings({ onboarded: true });
       }}
     >
-      <DialogContent className="content-anim fixed left-1/2 top-1/2 z-50 max-h-[92dvh] w-[min(520px,calc(100vw-1rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto scroll-thin rounded-2xl border border-line-strong bg-surface p-0 shadow-2xl shadow-black/70">
-        <div className="relative overflow-hidden border-b border-line px-5 pb-5 pt-6 sm:px-6">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(420px_180px_at_0%_0%,color-mix(in_srgb,var(--color-accent)_16%,transparent),transparent_70%)]" />
-          <div className="relative flex items-center gap-2.5">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-strong text-black shadow-lg shadow-accent/25">
-              <Command className="h-5 w-5" strokeWidth={2.4} />
+      <DialogContent className="content-anim fixed left-1/2 top-1/2 z-50 max-h-[92dvh] w-[min(500px,calc(100vw-1rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto scroll-thin rounded-2xl border border-line-strong bg-surface p-0 shadow-2xl shadow-black/60">
+        <div className="border-b border-line px-5 pb-5 pt-6 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent text-black">
+              <Command className="h-4 w-4" strokeWidth={2.4} />
             </span>
-            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
-              Welcome to Emanotes
-            </div>
+            <div className="text-[11px] font-medium text-muted">Welcome to Emanotes</div>
           </div>
-          <DialogTitle className="relative mt-4 text-2xl font-bold tracking-tight text-fg">
+          <DialogTitle className="mt-4 text-2xl font-semibold tracking-tight text-fg">
             A calmer way to run your day.
           </DialogTitle>
-          <DialogDescription className="relative mt-1.5 text-sm leading-relaxed text-muted">
+          <DialogDescription className="mt-1.5 text-sm leading-relaxed text-muted">
             Tasks, time blocks, habits and notes in one private workspace. No account
-            needed — everything stays in this browser.
+            needed — your work is saved on this device.
           </DialogDescription>
         </div>
 
@@ -116,11 +113,11 @@ export function WelcomeDialog() {
               const Icon = step.icon;
               return (
                 <li key={step.title} className="flex items-start gap-3">
-                  <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line bg-surface-2 text-accent">
+                  <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface-2 text-accent">
                     <Icon className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-fg">{step.title}</p>
+                    <p className="text-sm font-medium text-fg">{step.title}</p>
                     <p className="mt-0.5 text-xs leading-relaxed text-muted">{step.text}</p>
                   </div>
                 </li>
@@ -128,7 +125,7 @@ export function WelcomeDialog() {
             })}
           </ul>
 
-          <div className="mt-5 flex items-start gap-2 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-[11px] leading-relaxed text-muted">
+          <div className="mt-5 flex items-start gap-2 rounded-xl border border-line bg-surface-2/40 px-3 py-2.5 text-[11px] leading-relaxed text-muted">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
             You can change or delete anything later. Export a backup at any time from
             Settings.
@@ -139,7 +136,7 @@ export function WelcomeDialog() {
               <button
                 type="button"
                 onClick={() => void handleExisting()}
-                className="press btn-primary inline-flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-black transition hover:brightness-105"
+                className="press btn-primary inline-flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition hover:brightness-105"
               >
                 <Check className="h-4 w-4" strokeWidth={2.5} />
                 Start using Emanotes
@@ -150,7 +147,7 @@ export function WelcomeDialog() {
                   type="button"
                   disabled={busy}
                   onClick={() => void handleStarter()}
-                  className="press btn-primary inline-flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-black transition hover:brightness-105"
+                  className="press btn-primary inline-flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition hover:brightness-105"
                 >
                   <Sparkles className="h-4 w-4" />
                   {busy ? "Setting up…" : "Add a few starter tasks"}

@@ -56,18 +56,16 @@ export function FocusHud() {
   return (
     <div
       role="status"
-      className="content-anim fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-3 right-3 z-[80] rounded-2xl border border-line-strong bg-surface/95 p-3.5 shadow-2xl shadow-black/60 backdrop-blur sm:left-auto sm:right-4 sm:w-80 sm:p-4 lg:bottom-4 lg:w-72"
+      className="content-anim fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-3 right-3 z-[80] rounded-2xl border border-line-strong bg-surface p-3.5 shadow-2xl shadow-black/60 sm:left-auto sm:right-4 sm:w-80 sm:p-4 lg:bottom-4 lg:w-72"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
-          {phaseLabel}
-        </span>
+        <span className="text-[11px] font-medium text-muted">{phaseLabel}</span>
         <button
           type="button"
           onClick={expand}
           aria-label="Expand focus mode"
           title="Expand focus mode"
-          className="grid h-9 w-9 place-items-center rounded-lg border border-line text-muted transition hover:bg-surface-3 hover:text-fg sm:h-8 sm:w-8"
+          className="grid h-9 w-9 place-items-center rounded-lg border border-line text-muted transition hover:bg-surface-3 hover:text-fg"
         >
           <Maximize2 className="h-3.5 w-3.5" />
         </button>

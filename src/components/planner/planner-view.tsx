@@ -96,11 +96,7 @@ function CapacityMeter({
         <div
           className={cn(
             "h-full rounded-full transition-all duration-500",
-            over
-              ? "bg-gradient-to-r from-red-500 to-rose-400"
-              : nearlyFull
-                ? "bg-gradient-to-r from-amber-400 to-orange-400"
-                : "bg-gradient-to-r from-accent to-accent-strong",
+            over ? "bg-red-400" : nearlyFull ? "bg-amber-400" : "bg-accent",
           )}
           style={{ width: `${pct}%` }}
         />
@@ -312,7 +308,7 @@ export function PlannerView() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="relative z-30 shrink-0 border-b border-line/70 bg-bg/40 px-3 py-3 backdrop-blur-xl sm:px-4 sm:py-3.5 xl:px-6">
+      <header className="relative z-30 shrink-0 border-b border-line px-3 py-3 sm:px-4 sm:py-3.5 xl:px-6">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex shrink-0 items-center rounded-xl border border-line bg-surface-2/70">
@@ -321,7 +317,7 @@ export function PlannerView() {
                 aria-label="Previous day"
                 title="Previous day"
                 onClick={() => setSelectedDate(addDaysKey(selectedDate, -1))}
-                className="grid h-10 w-9 place-items-center rounded-l-xl text-muted transition hover:bg-surface-3 hover:text-fg sm:h-9 sm:w-8"
+                className="grid h-10 w-10 place-items-center rounded-l-xl text-muted transition hover:bg-surface-3 hover:text-fg"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -330,7 +326,7 @@ export function PlannerView() {
                 title="Jump to today"
                 onClick={() => setSelectedDate(today)}
                 className={cn(
-                  "border-x border-line px-2.5 py-2 text-xs font-semibold transition hover:bg-surface-3 sm:py-1.5",
+                  "border-x border-line px-3 py-2 text-xs font-semibold transition hover:bg-surface-3",
                   selectedDate === today ? "text-accent" : "text-fg",
                 )}
               >
@@ -341,7 +337,7 @@ export function PlannerView() {
                 aria-label="Next day"
                 title="Next day"
                 onClick={() => setSelectedDate(addDaysKey(selectedDate, 1))}
-                className="grid h-10 w-9 place-items-center rounded-r-xl text-muted transition hover:bg-surface-3 hover:text-fg sm:h-9 sm:w-8"
+                className="grid h-10 w-10 place-items-center rounded-r-xl text-muted transition hover:bg-surface-3 hover:text-fg"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -350,9 +346,6 @@ export function PlannerView() {
               <h1 className="truncate text-base font-semibold leading-tight xl:text-lg">
                 {formatLongDate(selectedDate)}
               </h1>
-              <p className="hidden text-[11px] text-muted sm:block">
-                Drag tasks to plan your day
-              </p>
             </div>
           </div>
 
@@ -362,7 +355,7 @@ export function PlannerView() {
               onClick={() => void handleAutoPlan()}
               disabled={autoPlanning || backlog.length === 0}
               title="Fill free slots with the highest-priority backlog tasks"
-              className="press btn-primary inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-black transition hover:brightness-105 disabled:opacity-40 sm:h-9"
+              className="press btn-primary inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition hover:brightness-105 disabled:opacity-40"
             >
               <Sparkles className={cn("h-3.5 w-3.5", autoPlanning && "animate-pulse")} />
               <span className="hidden sm:inline">Auto-plan day</span>
@@ -377,7 +370,7 @@ export function PlannerView() {
                 aria-expanded={menuOpen}
                 aria-label="More planner options"
                 title="More options"
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface-2/60 px-2.5 text-xs font-medium text-fg transition hover:border-line-strong sm:h-9"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface-2/50 px-3 text-xs font-medium text-fg transition hover:border-line-strong"
               >
                 <MoreHorizontal className="h-4 w-4" />
                 <span className="hidden sm:inline">More</span>
@@ -508,7 +501,7 @@ export function PlannerView() {
       <div
         role="tablist"
         aria-label="Planner panels"
-        className="flex shrink-0 gap-1 border-b border-line bg-bg/40 px-3 py-2 md:hidden"
+        className="flex shrink-0 gap-1 border-b border-line px-3 py-2 lg:hidden"
       >
         <button
           type="button"
@@ -562,7 +555,7 @@ export function PlannerView() {
             blocks={blocks}
             now={now}
             topThreeIds={dateLog.topThree}
-            className={mobilePane === "backlog" ? "flex" : "hidden md:flex"}
+            className={mobilePane === "backlog" ? "flex" : "hidden lg:flex"}
             onScheduled={() => setMobilePane("timeline")}
           />
           <Timeline
@@ -571,7 +564,7 @@ export function PlannerView() {
             tasks={tasks}
             blocks={blocks}
             settings={settings}
-            className={mobilePane === "timeline" ? "flex" : "hidden md:flex"}
+            className={mobilePane === "timeline" ? "flex" : "hidden lg:flex"}
           />
         </div>
 

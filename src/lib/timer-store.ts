@@ -5,6 +5,8 @@ import { useAppStore } from "./store";
 import type { FocusSession, TimerMode } from "./types";
 import { round1, uid } from "./utils";
 
+const TIMER_KEY = "emanotes-timer-v1";
+
 export type TimerStatus = "idle" | "running" | "paused";
 export type TimerPhase = "work" | "break";
 
@@ -249,3 +251,100 @@ export function restartTimer(taskId: string, mode?: TimerMode): boolean {
   useTimerStore.getState().reset();
   return useTimerStore.getState().start(taskId, mode);
 }
+
+// Keep a running or paused focus timer across page reloads and device sleep.
+interface SavedTimer {
+  mode: TimerMode;
+  status: "running" | "paused";
+  phase: TimerPhase;
+  taskId: string;
+  startedAt: number | null;
+  accumulatedMs: number;
+  targetMs: number;
+  cycle: number;
+}
+
+function persistTimer(state: TimerState): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (state.status === "idle" || !state.taskId) {
+      window.localStorage.removeItem(TIMER_KEY);
+      return;
+    }
+    const snapshot: SavedTimer = {
+      mode: state.mode,
+      status: state.status,
+      phase: state.phase,
+      taskId: state.taskId,
+      startedAt: state.startedAt,
+      accumulatedMs: state.accumulatedMs,
+      targetMs: state.targetMs,
+      cycle: state.cycle,
+    };
+    window.localStorage.setItem(TIMER_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Storage blocked: the timer still runs for this visit.
+  }
+}
+
+/** Bring back a focus timer that was running or paused before the page closed. */
+export function restoreTimer(): void {
+  if (typeof window === "undefined") return;
+  const current = useTimerStore.getState();
+  if (current.status !== "idle") return;
+  try {
+    const raw = window.localStorage.getItem(TIMER_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw) as Partial<SavedTimer> | null;
+    if (
+      !saved ||
+      typeof saved.taskId !== "string" ||
+      (saved.status !== "running" && saved.status !== "paused")
+    ) {
+      window.localStorage.removeItem(TIMER_KEY);
+      return;
+    }
+    const app = useAppStore.getState();
+    const task = app.tasks.find((t) => t.id === saved.taskId);
+    if (!task || task.status === "done") {
+      window.localStorage.removeItem(TIMER_KEY);
+      return;
+    }
+    useTimerStore.setState({
+      mode: saved.mode === "pomodoro" || saved.mode === "stopwatch" ? saved.mode : "countdown",
+      status: saved.status,
+      phase: saved.phase === "break" ? "break" : "work",
+      taskId: saved.taskId,
+      startedAt:
+        saved.status === "running"
+          ? typeof saved.startedAt === "number"
+            ? saved.startedAt
+            : Date.now()
+          : null,
+      accumulatedMs: typeof saved.accumulatedMs === "number" ? saved.accumulatedMs : 0,
+      targetMs: typeof saved.targetMs === "number" ? saved.targetMs : 0,
+      cycle: typeof saved.cycle === "number" ? saved.cycle : 0,
+      finishing: false,
+    });
+  } catch {
+    try {
+      window.localStorage.removeItem(TIMER_KEY);
+    } catch {
+      // Ignore storage errors.
+    }
+  }
+}
+
+useTimerStore.subscribe((state, prev) => {
+  const changed =
+    state.mode !== prev.mode ||
+    state.status !== prev.status ||
+    state.phase !== prev.phase ||
+    state.taskId !== prev.taskId ||
+    state.startedAt !== prev.startedAt ||
+    state.accumulatedMs !== prev.accumulatedMs ||
+    state.targetMs !== prev.targetMs ||
+    state.cycle !== prev.cycle;
+  if (changed) persistTimer(state);
+});
+

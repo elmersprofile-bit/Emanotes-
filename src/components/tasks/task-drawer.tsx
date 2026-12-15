@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import {
+  CalendarClock,
   Check,
   ChevronDown,
   Coffee,
@@ -217,6 +218,17 @@ function TaskDrawerBody({ task }: { task: Task }) {
             {done ? "Done" : task.status === "in_progress" ? "In progress" : "To do"}
           </span>
           <DeadlineBadge deadline={task.deadline} atRisk={isTaskAtRisk(task, now)} />
+          {block ? (
+            <button
+              type="button"
+              onClick={() => void unscheduleTask(task.id)}
+              title="Remove this task from the timeline"
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-muted transition hover:border-line-strong hover:text-fg"
+            >
+              <CalendarClock className="h-3 w-3 text-accent" />
+              {formatTimeOfDay(block.startMinutes)} · Unschedule
+            </button>
+          ) : null}
           {done && task.varianceMinutes !== null ? (
             <span>
               Estimated: {formatMinutes(task.estimateMinutes)} | Actual:{" "}
@@ -225,7 +237,7 @@ function TaskDrawerBody({ task }: { task: Task }) {
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[11px] uppercase tracking-wider text-muted">Focus</span>
+          <span className="mr-1 text-xs font-medium text-muted">Focus</span>
           <button
             type="button"
             onClick={() => startFocus(task.id, "countdown")}
@@ -689,7 +701,7 @@ function TaskDrawerBody({ task }: { task: Task }) {
           <button
             type="button"
             onClick={() => void handleDelete()}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-3 text-xs font-medium text-red-300 transition hover:bg-red-500/20 sm:h-9 sm:py-2"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 text-xs font-medium text-red-300 transition hover:bg-red-500/20"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Delete
@@ -698,7 +710,7 @@ function TaskDrawerBody({ task }: { task: Task }) {
             type="button"
             onClick={() => void handleToggle()}
             className={cn(
-              "inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition sm:h-9 sm:py-2",
+              "inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition",
               done
                 ? "border border-line bg-surface-2 text-fg hover:border-line-strong"
                 : blocked
@@ -731,9 +743,7 @@ function Section({
   return (
     <section className="space-y-2">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-          {title}
-        </h3>
+        <h3 className="text-xs font-semibold text-muted">{title}</h3>
         {hint ? <span className="text-[11px] text-muted">{hint}</span> : null}
       </div>
       {children}
@@ -751,10 +761,10 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const inputClass =
-  "w-full rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-sm text-fg placeholder:text-muted outline-none transition focus:border-accent/60 sm:py-1.5";
+  "w-full rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-sm text-fg placeholder:text-muted outline-none transition focus:border-accent/60";
 const iconBtn =
-  "grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line bg-surface-2 text-muted transition hover:border-line-strong hover:text-fg sm:h-8 sm:w-8";
+  "grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-line bg-surface-2 text-muted transition hover:border-line-strong hover:text-fg";
 const secondaryBtn =
-  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-[11px] font-medium text-fg transition hover:border-accent/50 sm:h-8 sm:px-2.5";
+  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-[11px] font-medium text-fg transition hover:border-accent/50";
 const focusBtn =
   "inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 text-xs font-medium text-fg transition hover:border-accent/50 hover:text-accent disabled:opacity-40 sm:h-8 sm:px-2.5";

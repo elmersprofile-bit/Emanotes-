@@ -152,7 +152,7 @@ function TimelineBlock({
           isDone
             ? "border-emerald-500/25 bg-emerald-500/5"
             : isCurrent
-              ? "border-accent/60 bg-accent/[0.08] shadow-[0_0_24px_-10px_var(--color-accent)]"
+              ? "border-accent/60 bg-accent/[0.08]"
               : "border-line-strong bg-surface-2 hover:border-accent/50",
           resizing && "ring-1 ring-accent/60",
         )}
@@ -256,7 +256,7 @@ function TimelineBlock({
           {...listeners}
           title="Drag to move this block"
           aria-label={`Move block for ${task.title}`}
-          className="absolute right-1 top-1 z-10 hidden h-7 w-7 cursor-grab touch-none place-items-center rounded bg-surface-3/80 text-muted transition hover:text-fg active:cursor-grabbing [@media(hover:none)]:grid"
+          className="absolute right-1 top-1 z-10 hidden h-8 w-8 cursor-grab touch-none place-items-center rounded-lg bg-surface-3/80 text-muted transition hover:text-fg active:cursor-grabbing [@media(hover:none)]:grid"
         >
           <GripVertical className="h-4 w-4" />
         </button>
@@ -331,14 +331,12 @@ export function Timeline({ date, tasks, blocks, settings, className }: TimelineP
         className ?? "flex",
       )}
     >
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line/70 px-3 py-2.5 sm:px-4">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-3 py-2.5 sm:px-4">
         <div className="flex min-w-0 items-center gap-2 text-xs">
           <CalendarClock className="h-3.5 w-3.5 shrink-0 text-accent" />
-          <span className="shrink-0 font-semibold uppercase tracking-wider text-muted">
-            Timeline
-          </span>
-          <span className="hidden truncate text-[11px] text-muted/80 md:inline">
-            Drag tasks onto a slot · drag blocks to move · resize from the bottom edge
+          <span className="shrink-0 font-medium text-fg">Timeline</span>
+          <span className="hidden truncate text-[11px] text-muted lg:inline">
+            Drag tasks onto a slot. Drag blocks to move. Resize from the bottom.
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -416,7 +414,7 @@ export function Timeline({ date, tasks, blocks, settings, className }: TimelineP
               className="pointer-events-none absolute z-30 flex items-center"
               style={{ top: nowTop, left: LABEL_WIDTH - 2, right: 4 }}
             >
-              <span className="h-2.5 w-2.5 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.9)]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
               <span className="h-px flex-1 bg-red-500/80" />
             </div>
           ) : null}

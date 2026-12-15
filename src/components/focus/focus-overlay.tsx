@@ -202,7 +202,7 @@ export function FocusOverlay() {
         className="relative z-10 flex items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-10 sm:py-4"
         style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}
       >
-        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted sm:text-xs sm:tracking-[0.2em]">
+        <div className="flex items-center gap-2 text-xs font-medium text-muted">
           <Zap className="h-4 w-4 shrink-0 text-accent" />
           Focus Mode
         </div>

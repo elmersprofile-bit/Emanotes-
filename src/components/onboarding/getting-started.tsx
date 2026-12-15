@@ -91,7 +91,7 @@ export function GettingStarted() {
     <section className="card fade-up p-4 sm:p-5" aria-label="Getting started">
       <header className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent/12 text-accent">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface-2 text-accent">
             <ListChecks className="h-4 w-4" />
           </span>
           <div>
@@ -130,8 +130,8 @@ export function GettingStarted() {
                 className={cn(
                   "group flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition",
                   step.done
-                    ? "border-transparent bg-surface-2/50"
-                    : "border-line bg-surface-2/40 hover:border-accent/40 hover:bg-surface-2",
+                    ? "border-transparent bg-surface-2/40"
+                    : "border-line bg-surface-2/30 hover:border-line-strong hover:bg-surface-2",
                 )}
               >
                 <span

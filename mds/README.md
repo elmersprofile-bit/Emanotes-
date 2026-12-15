@@ -19,10 +19,12 @@ All project documents live in `mds/`: [README](README.md), [SPEC](SPEC.md), and 
 - **Discipline score**: daily score built from tasks, time blocks, habits, and deadlines, plus a 12-week consistency heatmap.
 - **Notes**: rich-text editor with `[[` wiki-links, backlinks, word count, and auto daily journal.
 - **Command palette**: search tasks, notes, and projects; create tasks; run commands; and jump to views.
-- **Themes**: refined dark design with five accent themes (Emerald, Sky, Violet, Amber, Rose).
+- **Themes**: clean flat dark design with five accent themes (Emerald, Sky, Violet, Amber, Rose).
+- **Saved on your device**: a device profile (name, browser, screen, device ID, last visit) is saved with your workspace. Work is stored in IndexedDB, a local safety copy restores it if the browser drops the database, and a running focus timer survives reloads. Settings shows the device and the last save time.
+- **iPad and installable app**: web app manifest, home-screen icon, standalone display, 16px form fields on touch screens so iPadOS does not zoom, touch-sized controls, and tablet layouts for the planner, task board and notes.
 - **Backup**: export and import all local data as a JSON file from Settings.
 - **Keyboard shortcuts**: `N` new task, `Space` toggle timer, `S` schedule, `T` today, `1`–`6` switch views, `?` shortcuts sheet. Press `?` in the app for the full list.
-- **Local-first storage**: all data stays in the browser using IndexedDB (Dexie). No backend or account is needed.
+- **Local-first storage**: all data stays on the device in IndexedDB (Dexie) with a localStorage safety copy. No backend or account is needed.
 
 ## Tech stack
 

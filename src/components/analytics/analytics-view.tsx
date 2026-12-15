@@ -57,18 +57,16 @@ function StatCard({
   hint: string;
 }) {
   return (
-    <div className="card card-hover p-3 sm:p-4">
-      <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
-        <span>{label}</span>
-        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-surface-3 text-accent">
-          {icon}
-        </span>
+    <div className="card p-3.5 sm:p-4">
+      <div className="flex items-center justify-between gap-2 text-xs text-muted">
+        <span className="truncate">{label}</span>
+        <span className="shrink-0 text-accent [&>svg]:h-4 [&>svg]:w-4">{icon}</span>
       </div>
-      <div className="mt-2 flex items-end gap-2">
-        <span className="text-2xl font-bold leading-none tabular-nums">{value}</span>
+      <div className="mt-2 flex items-end gap-1.5">
+        <span className="text-2xl font-semibold leading-none tabular-nums">{value}</span>
         {unit ? <span className="pb-0.5 text-sm text-muted">{unit}</span> : null}
       </div>
-      <p className="mt-2 text-xs text-muted">{hint}</p>
+      <p className="mt-2 text-xs leading-snug text-muted">{hint}</p>
     </div>
   );
 }
@@ -83,7 +81,7 @@ function ChartCard({
   children: ReactNode;
 }) {
   return (
-    <div className="min-w-0 space-y-3 rounded-xl border border-line bg-surface p-3 sm:p-5">
+    <div className="min-w-0 space-y-3 rounded-2xl border border-line bg-surface p-4 sm:p-5">
       <div>
         <h2 className="text-sm font-semibold">{title}</h2>
         <p className="mt-0.5 text-xs text-muted">{subtitle}</p>
@@ -251,18 +249,11 @@ export function AnalyticsView() {
       <div className="mx-auto max-w-6xl space-y-5 p-4 sm:space-y-6 sm:p-6">
         {/* Header */}
         <div className="fade-up flex flex-wrap items-end justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-accent/25 bg-accent/10 text-accent">
-              <Activity className="h-5 w-5" />
-            </span>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
-                Discipline Analytics
-              </h1>
-              <p className="mt-1 text-sm text-muted">
-                Focus streaks, planning accuracy and your daily discipline score.
-              </p>
-            </div>
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Analytics</h1>
+            <p className="mt-1 text-sm text-muted">
+              Focus streaks, planning accuracy and your daily discipline score.
+            </p>
           </div>
           <div
             className="inline-flex rounded-lg border border-line bg-surface p-1"
@@ -305,9 +296,9 @@ export function AnalyticsView() {
                 : "border-line bg-surface",
             )}
           >
-            <div className="flex items-center justify-between gap-2 text-xs font-medium uppercase tracking-wider text-muted">
+            <div className="flex items-center justify-between gap-2 text-xs text-muted">
               <span>Today&apos;s score</span>
-              <Activity className="h-4 w-4" />
+              <Activity className="h-4 w-4 text-accent" />
             </div>
             <div className="mt-2 flex items-end gap-2">
               {todayBreakdown.hasData ? (
@@ -366,7 +357,7 @@ export function AnalyticsView() {
         </div>
 
         {/* Breakdown */}
-        <div className="rounded-xl border border-line bg-surface p-3 sm:p-5">
+        <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-sm font-semibold">Today&apos;s discipline breakdown</h2>
             <span className="text-xs text-muted">
@@ -452,7 +443,7 @@ export function AnalyticsView() {
         </div>
 
         {/* Recent days table */}
-        <div className="rounded-xl border border-line bg-surface p-3 sm:p-5">
+        <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
           <h2 className="text-sm font-semibold">Daily discipline · last 7 days</h2>
           <div className="mt-3 overflow-x-auto scroll-thin">
             <div className="min-w-[480px]">

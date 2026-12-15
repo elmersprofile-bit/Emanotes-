@@ -67,21 +67,12 @@ function StatCard({
   accentClass?: string;
 }) {
   return (
-    <div className="card card-hover p-3 sm:p-3.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-[11px] font-medium text-muted">
-          {label}
-        </span>
-        <span
-          className={cn(
-            "grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-surface-3 text-muted",
-            accentClass,
-          )}
-        >
-          {icon}
-        </span>
+    <div className="card p-3.5 sm:p-4">
+      <div className="flex items-center gap-1.5 text-xs text-muted">
+        <span className={cn("[&>svg]:h-3.5 [&>svg]:w-3.5", accentClass)}>{icon}</span>
+        <span className="truncate">{label}</span>
       </div>
-      <div className="mt-2 text-xl font-bold leading-none tabular-nums sm:text-2xl">
+      <div className="mt-2 text-xl font-semibold leading-none tabular-nums sm:text-2xl">
         {value}
       </div>
       <p className="mt-1.5 truncate text-[11px] text-muted">{hint}</p>
@@ -102,10 +93,8 @@ function CardHeader({
 }) {
   return (
     <header className="flex items-center justify-between gap-2">
-      <h2 className="flex items-center gap-2 text-sm font-semibold">
-        <span className="grid h-7 w-7 place-items-center rounded-lg bg-surface-3 text-accent">
-          {icon}
-        </span>
+      <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+        <span className="text-accent [&>svg]:h-4 [&>svg]:w-4">{icon}</span>
         {title}
         {badge}
       </h2>
@@ -336,13 +325,13 @@ export function TodayView() {
         <section className="panel-hero fade-up relative overflow-hidden rounded-2xl p-4 sm:p-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-accent">
-                <Sparkles className="h-3.5 w-3.5" />
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted">
+                <Sparkles className="h-3.5 w-3.5 text-accent" />
                 {formatLongDate(today)}
               </div>
               <h1 className="mt-2 text-[26px] font-semibold leading-tight tracking-tight sm:text-[32px]">
                 {greetingForHour(now.getHours())}
-                <span className="text-gradient">.</span>
+                <span className="text-accent">.</span>
               </h1>
               <p className="mt-1.5 text-sm text-muted">
                 {isBlank
@@ -359,14 +348,14 @@ export function TodayView() {
                       onChange={(e) => setCapture(e.target.value)}
                       placeholder='Quick capture — try "Write report !p1 45m due 5pm"'
                       aria-label="Quick capture a task"
-                      className="h-11 w-full rounded-xl border border-line bg-surface-2/90 pl-9 pr-3 text-sm text-fg placeholder:text-muted outline-none transition focus:border-accent/60 focus:ring-2 focus:ring-accent/20"
+                      className="h-11 w-full rounded-xl border border-line bg-surface-2/80 pl-9 pr-3 text-sm text-fg placeholder:text-muted outline-none transition focus:border-accent/60"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={!capture.trim()}
                     aria-label="Add task"
-                    className="press btn-primary inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-black transition hover:brightness-105 disabled:shadow-none sm:px-4"
+                    className="press btn-primary inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition hover:brightness-105 sm:px-4"
                   >
                     <Plus className="h-4 w-4" />
                     <span className="hidden sm:inline">Add task</span>
@@ -406,7 +395,7 @@ export function TodayView() {
 
             {/* Discipline ring */}
             {!isBlank ? (
-            <div className="flex shrink-0 items-center gap-4 rounded-2xl border border-line bg-surface/60 p-4 lg:w-[280px]">
+            <div className="flex shrink-0 items-center gap-4 rounded-2xl border border-line bg-surface-2/40 p-4 lg:w-[280px]">
               <ProgressRing
                 value={breakdown.hasData ? breakdown.score / 100 : 0}
                 size={92}
@@ -418,15 +407,11 @@ export function TodayView() {
                   <div className="text-2xl font-bold leading-none tabular-nums">
                     {breakdown.hasData ? breakdown.score : "—"}
                   </div>
-                  <div className="mt-0.5 text-[9px] uppercase tracking-wider text-muted">
-                    / 100
-                  </div>
+                  <div className="mt-0.5 text-[10px] text-muted">/ 100</div>
                 </div>
               </ProgressRing>
               <div className="min-w-0">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
-                  Discipline today
-                </div>
+                <div className="text-xs font-medium text-muted">Discipline today</div>
                 <div className={cn("mt-1 text-lg font-bold", breakdown.hasData ? tone.text : "text-muted")}>
                   {breakdown.hasData ? tone.label : "No data yet"}
                 </div>
@@ -586,7 +571,7 @@ export function TodayView() {
                             onClick={() => void removeTopThree(task.id)}
                             aria-label={`Remove ${task.title} from top 3`}
                             title="Remove from top 3"
-                            className="grid h-8 w-8 place-items-center rounded-lg text-muted/70 transition hover:bg-surface-3 hover:text-fg"
+                            className="grid h-9 w-9 place-items-center rounded-lg text-muted/70 transition hover:bg-surface-3 hover:text-fg"
                           >
                             <span aria-hidden className="text-base leading-none">
                               ×
@@ -786,9 +771,7 @@ export function TodayView() {
               />
               {timerActive && timerTask ? (
                 <div className="mt-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-accent">
-                    {phaseLabel}
-                  </p>
+                  <p className="text-[11px] font-medium text-accent">{phaseLabel}</p>
                   <p className="mt-1 truncate text-sm font-medium">{timerTask.title}</p>
                   <div className="mt-2 font-mono text-4xl font-semibold tabular-nums">
                     {clockText}
@@ -835,9 +818,7 @@ export function TodayView() {
                 </div>
               ) : suggestedTask ? (
                 <div className="mt-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
-                    Suggested next
-                  </p>
+                  <p className="text-[11px] font-medium text-muted">Suggested next</p>
                   <p className="mt-1 text-sm font-medium">{suggestedTask.title}</p>
                   <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
                     <PriorityBadge priority={suggestedTask.priority} />
@@ -951,7 +932,7 @@ export function TodayView() {
                           </span>
                           {done ? (
                             <span
-                              className="text-[10px] font-semibold uppercase tracking-wide"
+                              className="text-[11px] font-medium"
                               style={{ color: habit.color }}
                             >
                               Done
@@ -969,10 +950,8 @@ export function TodayView() {
             {breakdown.hasData ? (
               <details className="card fade-up group p-4">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-                  <span className="flex items-center gap-2 text-sm font-semibold">
-                    <span className="grid h-7 w-7 place-items-center rounded-lg bg-surface-3 text-accent">
-                      <Target className="h-3.5 w-3.5" />
-                    </span>
+                  <span className="flex items-center gap-2 text-sm font-medium text-fg">
+                    <Target className="h-4 w-4 text-accent" />
                     Why this score?
                   </span>
                   <span className="text-[11px] text-muted transition group-open:rotate-180">

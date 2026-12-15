@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { DEFAULT_SETTINGS, getDB } from "./db";
 import { toDateKey } from "./dates";
 import { buildJournalHtml, journalTitle } from "./journal";
+import { mirrorHasWork, readMirror, writeMirror } from "./local-mirror";
 import { buildNextRecurringTask } from "./recurrence";
 import { defaultDailyLog, findDailyLog, isTaskBlocked } from "./selectors";
 import type {
@@ -30,6 +31,8 @@ export interface AppState {
   notes: Note[];
   projects: Project[];
   settings: Settings;
+  /** Timestamp of the latest local save (IndexedDB + safety copy). */
+  savedAt: string | null;
 
   hydrate: () => Promise<void>;
 
@@ -106,6 +109,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   notes: [],
   projects: [],
   settings: DEFAULT_SETTINGS,
+  savedAt: null,
 
   hydrate: async () => {
     if (get().hydrated) return;
@@ -137,6 +141,37 @@ export const useAppStore = create<AppState>()((set, get) => ({
         settings.onboarded = true;
         settings.checklistDismissed = true;
       }
+
+      // If the database came back empty but the local safety copy has work
+      // (for example after the browser cleared only IndexedDB), restore it.
+      const dbHasWork =
+        tasks.length > 0 ||
+        blocks.length > 0 ||
+        sessions.length > 0 ||
+        habits.length > 0 ||
+        habitChecks.length > 0 ||
+        projects.length > 0 ||
+        notes.some((n) => !n.isDaily) ||
+        dailyLogs.some(
+          (log) =>
+            log.topThree.length > 0 ||
+            log.completedTaskIds.length > 0 ||
+            log.missedTaskIds.length > 0 ||
+            log.scratchpad.length > 0 ||
+            log.reflection.trim().length > 0,
+        );
+      if (!dbHasWork) {
+        const mirror = readMirror();
+        if (mirror && mirrorHasWork(mirror.backup)) {
+          const restored = await get().importData(mirror.backup);
+          if (restored.ok) {
+            set({ hydrated: true, savedAt: mirror.savedAt });
+            flushMirror();
+            return;
+          }
+        }
+      }
+
       set({
         tasks,
         blocks,
@@ -149,9 +184,12 @@ export const useAppStore = create<AppState>()((set, get) => ({
         settings,
         hydrated: true,
       });
+      flushMirror();
     } catch (error) {
       console.error("Failed to load the local database", error);
-      set({ hydrated: true });
+      // Do not overwrite a good local safety copy when the database is unavailable.
+      mirrorBlocked = true;
+      set({ hydrated: true, savedAt: readMirror()?.savedAt ?? null });
     }
   },
 
@@ -859,29 +897,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
 
   // --------------------------------------------------------------- Backup
-  exportData: () => {
-    const state = get();
-    return JSON.stringify(
-      {
-        app: "emanotes",
-        version: 1,
-        exportedAt: nowIso(),
-        data: {
-          tasks: state.tasks,
-          blocks: state.blocks,
-          sessions: state.sessions,
-          habits: state.habits,
-          habitChecks: state.habitChecks,
-          dailyLogs: state.dailyLogs,
-          notes: state.notes,
-          projects: state.projects,
-          settings: state.settings,
-        },
-      },
-      null,
-      2,
-    );
-  },
+  exportData: () => JSON.stringify(snapshotOf(get()), null, 2),
 
   importData: async (json) => {
     try {
@@ -983,3 +999,68 @@ export const useAppStore = create<AppState>()((set, get) => ({
     }
   },
 }));
+
+// ------------------------------------------------------------ Local saving
+const MIRRORED_KEYS = [
+  "tasks",
+  "blocks",
+  "sessions",
+  "habits",
+  "habitChecks",
+  "dailyLogs",
+  "notes",
+  "projects",
+  "settings",
+] as const;
+
+let mirrorTimer: ReturnType<typeof setTimeout> | null = null;
+let mirrorBlocked = false;
+
+function snapshotOf(state: AppState) {
+  return {
+    app: "emanotes",
+    version: 1,
+    exportedAt: nowIso(),
+    data: {
+      tasks: state.tasks,
+      blocks: state.blocks,
+      sessions: state.sessions,
+      habits: state.habits,
+      habitChecks: state.habitChecks,
+      dailyLogs: state.dailyLogs,
+      notes: state.notes,
+      projects: state.projects,
+      settings: state.settings,
+    },
+  };
+}
+
+/** Write the local safety copy now. Also called when the page is hidden. */
+export function flushMirror(): void {
+  if (typeof window === "undefined" || mirrorBlocked) return;
+  if (mirrorTimer) {
+    clearTimeout(mirrorTimer);
+    mirrorTimer = null;
+  }
+  const state = useAppStore.getState();
+  if (!state.hydrated) return;
+  const savedAt = writeMirror(JSON.stringify(snapshotOf(state)));
+  if (savedAt && state.savedAt !== savedAt) {
+    useAppStore.setState({ savedAt });
+  }
+}
+
+function scheduleMirrorWrite(): void {
+  if (typeof window === "undefined" || mirrorBlocked) return;
+  if (mirrorTimer) clearTimeout(mirrorTimer);
+  mirrorTimer = setTimeout(() => {
+    mirrorTimer = null;
+    flushMirror();
+  }, 400);
+}
+
+useAppStore.subscribe((state, prev) => {
+  if (!state.hydrated || mirrorBlocked) return;
+  const changed = MIRRORED_KEYS.some((key) => state[key] !== prev[key]);
+  if (changed) scheduleMirrorWrite();
+});

@@ -123,7 +123,7 @@ export function ConsistencyHeatmap({
                       cell.state === "low" && "bg-red-400/80",
                       cell.state === "mid" && "bg-amber-400/85",
                       cell.state === "good" && "bg-teal-400/90",
-                      cell.state === "great" && "bg-accent shadow-[0_0_10px_-4px_var(--color-accent)]",
+                      cell.state === "great" && "bg-accent",
                     )}
                   />
                 ))}

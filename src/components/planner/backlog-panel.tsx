@@ -1,0 +1,341 @@
+"use client";
+
+import type { CSSProperties, KeyboardEvent } from "react";
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
+  CalendarClock,
+  Check,
+  GripVertical,
+  Inbox,
+  Lock,
+  Play,
+  Star,
+  Timer,
+} from "lucide-react";
+import { DeadlineBadge } from "@/components/ui/deadline-badge";
+import { EnergyBadge, PriorityBadge, TagChip } from "@/components/ui/badges";
+import { formatDayLabel } from "@/lib/dates";
+import { startFocus } from "@/lib/focus-actions";
+import {
+  getBlockingTasks,
+  isTaskAtRisk,
+  isTaskBlocked,
+} from "@/lib/selectors";
+import { useAppStore } from "@/lib/store";
+import type { Task, TimeBlock } from "@/lib/types";
+import { PRIORITY_META } from "@/lib/ui";
+import { useUiStore } from "@/lib/ui-store";
+import { cn, formatMinutes } from "@/lib/utils";
+
+interface BacklogPanelProps {
+  date: string;
+  tasks: Task[];
+  backlog: Task[];
+  deadlineTasks: Task[];
+  blocks: TimeBlock[];
+  now: Date;
+  topThreeIds: string[];
+}
+
+function BacklogCard({
+  task,
+  allTasks,
+  blocks,
+  date,
+  now,
+  pinned,
+}: {
+  task: Task;
+  allTasks: Task[];
+  blocks: TimeBlock[];
+  date: string;
+  now: Date;
+  pinned: boolean;
+}) {
+  const openTask = useUiStore((s) => s.openTask);
+  const showToast = useUiStore((s) => s.showToast);
+  const toggleTask = useAppStore((s) => s.toggleTask);
+
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: task.id,
+    data: { type: "backlog", taskId: task.id },
+  });
+
+  const style: CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.35 : 1,
+  };
+
+  const blocked = isTaskBlocked(task, allTasks);
+  const otherBlock = blocks.find((b) => b.taskId === task.id && b.date !== date);
+
+  const handleToggle = async () => {
+    const ok = await toggleTask(task.id);
+    if (!ok) {
+      const blockers = getBlockingTasks(task, useAppStore.getState().tasks);
+      showToast(
+        blockers.length > 0
+          ? `Blocked by: ${blockers.map((b) => b.title).join(", ")}`
+          : "This task is still blocked.",
+        "warn",
+      );
+    }
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const target = event.target as HTMLElement;
+    if (target.closest("button")) return;
+    event.preventDefault();
+    openTask(task.id);
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={cn(
+        "group relative rounded-xl border bg-surface p-2 pl-1.5 transition-colors",
+        blocked
+          ? "border-amber-500/25 hover:border-amber-500/45"
+          : "border-line hover:border-line-strong",
+        pinned && "border-amber-400/30",
+      )}
+    >
+      <div className="flex items-start gap-1.5">
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          aria-label={`Drag ${task.title} to reorder or schedule`}
+          title="Drag to reorder or drop on the timeline"
+          className="mt-0.5 grid h-6 w-5 shrink-0 cursor-grab touch-none place-items-center rounded text-muted/70 transition hover:bg-surface-3 hover:text-fg active:cursor-grabbing"
+        >
+          <GripVertical className="h-4 w-4" />
+        </button>
+
+        <button
+          type="button"
+          aria-label={`Complete ${task.title}`}
+          title={blocked ? "Blocked by an open dependency" : "Mark complete"}
+          onClick={(e) => {
+            e.stopPropagation();
+            void handleToggle();
+          }}
+          className={cn(
+            "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border transition",
+            task.status === "in_progress"
+              ? "border-amber-400/60 bg-amber-400/10"
+              : "border-line-strong bg-surface-2 hover:border-accent/70 hover:bg-accent/10",
+            blocked && "border-amber-500/30",
+          )}
+        >
+          {task.status === "in_progress" ? (
+            <span className="h-2 w-2 rounded-full bg-amber-400" />
+          ) : (
+            <Check className="h-3 w-3 text-muted opacity-0 transition group-hover:opacity-100" />
+          )}
+        </button>
+
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => openTask(task.id)}
+          onKeyDown={handleKeyDown}
+          className="min-w-0 flex-1 cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <p className="min-w-0 flex-1 break-words text-sm font-medium leading-snug">
+              {pinned ? (
+                <Star
+                  aria-label="Non-negotiable"
+                  className="mr-1 inline h-3 w-3 shrink-0 fill-amber-300 text-amber-300"
+                />
+              ) : null}
+              {task.title}
+            </p>
+            <PriorityBadge priority={task.priority} />
+          </div>
+
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <Timer className="h-3 w-3" />
+              {formatMinutes(task.estimateMinutes)}
+            </span>
+            <EnergyBadge energy={task.energy} compact />
+            {task.tags.slice(0, 3).map((tag) => (
+              <TagChip key={tag} tag={tag} />
+            ))}
+            {blocked ? (
+              <span
+                title="This task cannot start until its blocking tasks are complete"
+                className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300"
+              >
+                <Lock className="h-2.5 w-2.5" />
+                Blocked
+              </span>
+            ) : null}
+            {otherBlock ? (
+              <span
+                title="Scheduled on another day"
+                className="inline-flex items-center gap-1 rounded border border-line bg-surface-2 px-1.5 py-0.5 text-[10px] text-muted"
+              >
+                <CalendarClock className="h-2.5 w-2.5" />
+                {formatDayLabel(otherBlock.date, now)}
+              </span>
+            ) : null}
+          </div>
+
+          {task.deadline ? (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <DeadlineBadge
+                deadline={task.deadline}
+                atRisk={isTaskAtRisk(task, now)}
+              />
+            </div>
+          ) : null}
+        </div>
+
+        <button
+          type="button"
+          aria-label={`Start focus on ${task.title}`}
+          title="Start focus"
+          onClick={(e) => {
+            e.stopPropagation();
+            startFocus(task.id);
+          }}
+          className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted transition hover:bg-accent/15 hover:text-accent"
+        >
+          <Play className="h-3.5 w-3.5" fill="currentColor" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function BacklogPanel({
+  date,
+  tasks,
+  backlog,
+  deadlineTasks,
+  blocks,
+  now,
+  topThreeIds,
+}: BacklogPanelProps) {
+  const openTask = useUiStore((s) => s.openTask);
+  const pinnedSet = new Set(topThreeIds);
+
+  return (
+    <aside className="flex min-h-0 w-[320px] shrink-0 flex-col border-r border-line bg-surface/50 xl:w-[360px]">
+      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+        {/* Backlog */}
+        <section>
+          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line/70 bg-surface/95 px-3 py-2.5 backdrop-blur">
+            <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
+              <Inbox className="h-3.5 w-3.5" />
+              Backlog
+            </h3>
+            <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] tabular-nums text-muted">
+              {backlog.length}
+            </span>
+          </div>
+
+          <div className="px-3 py-2.5">
+            {backlog.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-line px-3 py-5 text-center text-xs leading-relaxed text-muted">
+                Backlog is clear — drag work here or create a task.
+                <br />
+                <span className="text-muted/70">Press N to quick-capture a task.</span>
+              </p>
+            ) : (
+              <>
+                <p className="mb-2 px-1 text-[11px] leading-snug text-muted/80">
+                  Drag a task onto the timeline, or drag the handle to reorder.
+                </p>
+                <SortableContext
+                  items={backlog.map((t) => t.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <ul className="space-y-1.5">
+                    {backlog.map((task) => (
+                      <li key={task.id}>
+                        <BacklogCard
+                          task={task}
+                          allTasks={tasks}
+                          blocks={blocks}
+                          date={date}
+                          now={now}
+                          pinned={pinnedSet.has(task.id)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </SortableContext>
+              </>
+            )}
+          </div>
+        </section>
+
+        {/* Deadlines */}
+        <section className="pb-6">
+          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line/70 bg-surface/95 px-3 py-2.5 backdrop-blur">
+            <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
+              <CalendarClock className="h-3.5 w-3.5" />
+              Overdue &amp; upcoming
+            </h3>
+            <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] tabular-nums text-muted">
+              {deadlineTasks.length}
+            </span>
+          </div>
+
+          <div className="px-3 py-2.5">
+            {deadlineTasks.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-xs text-muted">
+                No deadlines in the next 7 days.
+              </p>
+            ) : (
+              <ul className="space-y-1.5">
+                {deadlineTasks.map((task) => (
+                  <li key={task.id}>
+                    <button
+                      type="button"
+                      onClick={() => openTask(task.id)}
+                      className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-line bg-surface px-2.5 py-2 text-left transition hover:border-line-strong hover:bg-surface-2"
+                    >
+                      <span
+                        className={cn(
+                          "h-1.5 w-1.5 shrink-0 rounded-full",
+                          PRIORITY_META[task.priority].dot,
+                        )}
+                      />
+                      <span className="min-w-0 flex-1 truncate text-xs font-medium">
+                        {task.title}
+                      </span>
+                      <DeadlineBadge
+                        deadline={task.deadline}
+                        atRisk={isTaskAtRisk(task, now)}
+                      />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+      </div>
+    </aside>
+  );
+}

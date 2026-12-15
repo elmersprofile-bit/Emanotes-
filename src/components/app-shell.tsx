@@ -1,17 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
   BarChart3,
   CalendarClock,
+  CircleHelp,
   Command,
+  Download,
   Flame,
+  Keyboard,
+  LayoutDashboard,
   ListTodo,
   NotebookPen,
+  Palette,
   Plus,
   Settings,
+  Sparkles,
   Sunrise,
   Sunset,
+  Timer,
+  Upload,
 } from "lucide-react";
 import { AnalyticsView } from "@/components/analytics/analytics-view";
 import { CommandPalette } from "@/components/command/command-palette";
@@ -25,12 +33,15 @@ import { EveningWizard } from "@/components/rituals/evening-wizard";
 import { MorningWizard } from "@/components/rituals/morning-wizard";
 import { TaskDrawer } from "@/components/tasks/task-drawer";
 import { TasksView } from "@/components/tasks/tasks-view";
+import { TodayView } from "@/components/today/today-view";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ProgressRing } from "@/components/ui/progress-ring";
+import { ShortcutsDialog } from "@/components/ui/shortcuts-dialog";
 import { Toast } from "@/components/ui/toast";
 import { useNow } from "@/hooks/use-now";
 import { useTimerTicker } from "@/hooks/use-timer-ticker";
@@ -46,12 +57,13 @@ import { scheduleTaskAtNextSlot, startFocus } from "@/lib/focus-actions";
 import { findDailyLog, getBacklogTasks } from "@/lib/selectors";
 import { useAppStore } from "@/lib/store";
 import { useTimerStore } from "@/lib/timer-store";
-import type { Task, ViewId } from "@/lib/types";
-import { VIEWS } from "@/lib/ui";
+import type { AccentId, Task, ViewId } from "@/lib/types";
+import { ACCENTS, ACCENT_META, applyAccent, VIEWS } from "@/lib/ui";
 import { useUiStore } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
 
 const VIEW_ICONS: Record<ViewId, typeof CalendarClock> = {
+  today: LayoutDashboard,
   planner: CalendarClock,
   tasks: ListTodo,
   notes: NotebookPen,
@@ -59,7 +71,7 @@ const VIEW_ICONS: Record<ViewId, typeof CalendarClock> = {
   analytics: BarChart3,
 };
 
-const VIEW_ORDER: ViewId[] = ["planner", "tasks", "notes", "habits", "analytics"];
+const VIEW_ORDER: ViewId[] = VIEWS.map((v) => v.id);
 
 function useGlobalHotkeys() {
   useEffect(() => {
@@ -84,14 +96,47 @@ function useGlobalHotkeys() {
           target.isContentEditable);
       if (editable) return;
 
+      // ?: toggle the shortcuts sheet.
+      if (event.key === "?") {
+        if (
+          ui.commandOpen ||
+          ui.taskDrawerOpen ||
+          ui.focusOpen ||
+          ui.morningOpen ||
+          ui.eveningOpen ||
+          ui.settingsOpen
+        ) {
+          return;
+        }
+        event.preventDefault();
+        ui.setShortcutsOpen(!ui.shortcutsOpen);
+        return;
+      }
+
       const modalOpen =
-        ui.commandOpen || ui.morningOpen || ui.eveningOpen || ui.taskDrawerOpen || ui.focusOpen;
+        ui.commandOpen ||
+        ui.morningOpen ||
+        ui.eveningOpen ||
+        ui.taskDrawerOpen ||
+        ui.focusOpen ||
+        ui.settingsOpen ||
+        ui.shortcutsOpen;
       if (modalOpen) return;
 
-      // 1–5: switch views.
-      if (["1", "2", "3", "4", "5"].includes(event.key)) {
+      // 1–6: switch views.
+      const viewIndex = ["1", "2", "3", "4", "5", "6"].indexOf(event.key);
+      if (viewIndex !== -1) {
         event.preventDefault();
-        ui.setView(VIEW_ORDER[Number(event.key) - 1]);
+        const nextView = VIEW_ORDER[viewIndex];
+        if (nextView) ui.setView(nextView);
+        return;
+      }
+
+      // T: jump to today in the planner.
+      if (key === "t") {
+        event.preventDefault();
+        ui.setSelectedDate(todayKey());
+        ui.setView("planner");
         return;
       }
 
@@ -157,12 +202,21 @@ function useGlobalHotkeys() {
   }, []);
 }
 
+function ThemeSync() {
+  const accent = useAppStore((s) => s.settings.accent);
+  useEffect(() => {
+    applyAccent(accent ?? "emerald");
+  }, [accent]);
+  return null;
+}
+
 function Sidebar() {
   const view = useUiStore((s) => s.view);
   const setView = useUiStore((s) => s.setView);
   const setCommandOpen = useUiStore((s) => s.setCommandOpen);
   const setMorningOpen = useUiStore((s) => s.setMorningOpen);
   const setEveningOpen = useUiStore((s) => s.setEveningOpen);
+  const setShortcutsOpen = useUiStore((s) => s.setShortcutsOpen);
 
   const tasks = useAppStore((s) => s.tasks);
   const blocks = useAppStore((s) => s.blocks);
@@ -183,14 +237,15 @@ function Sidebar() {
   const tone = scoreTone(breakdown.score);
 
   return (
-    <aside className="hidden w-[220px] shrink-0 flex-col border-r border-line bg-surface md:flex">
-      <div className="flex items-center gap-2 px-4 pb-3 pt-4">
-        <div className="grid h-8 w-8 place-items-center rounded-lg bg-accent/15 text-accent">
-          <Command className="h-4 w-4" />
+    <aside className="scroll-thin hidden w-[236px] shrink-0 flex-col overflow-y-auto border-r border-line/80 bg-surface/60 backdrop-blur-xl lg:flex">
+      <div className="flex items-center gap-2.5 px-4 pb-3 pt-5">
+        <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-strong text-black shadow-lg shadow-accent/25">
+          <Command className="h-4.5 w-4.5" strokeWidth={2.4} />
         </div>
         <div className="leading-tight">
-          <div className="text-sm font-bold tracking-tight">Emanotes</div>
-          <div className="text-[10px] uppercase tracking-[0.16em] text-muted">
+          <div className="text-[15px] font-bold tracking-tight">Emanotes</div>
+          <div className="mt-0.5 flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-muted">
+            <span className="h-1 w-1 rounded-full bg-accent" />
             Discipline OS
           </div>
         </div>
@@ -199,16 +254,18 @@ function Sidebar() {
       <button
         type="button"
         onClick={() => setCommandOpen(true)}
-        className="mx-3 mb-3 flex items-center justify-between rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs text-muted transition hover:border-line-strong hover:text-fg"
+        className="press mx-3 mb-3 flex items-center justify-between rounded-xl border border-line bg-surface-2/80 px-3 py-2.5 text-xs text-muted transition hover:border-accent/40 hover:bg-surface-2 hover:text-fg"
       >
         <span className="flex items-center gap-2">
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="h-3.5 w-3.5 text-accent" />
           Quick capture
         </span>
-        <kbd className="rounded bg-surface-3 px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd>
+        <kbd className="rounded-md border border-line bg-surface-3 px-1.5 py-0.5 font-mono text-[10px]">
+          ⌘K
+        </kbd>
       </button>
 
-      <nav className="space-y-0.5 px-2" aria-label="Views">
+      <nav className="space-y-0.5 px-2.5" aria-label="Views">
         {VIEWS.map((v) => {
           const Icon = VIEW_ICONS[v.id];
           const active = view === v.id;
@@ -217,17 +274,24 @@ function Sidebar() {
               key={v.id}
               type="button"
               onClick={() => setView(v.id)}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] transition",
+                "relative flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] transition",
                 active
-                  ? "bg-accent/10 font-medium text-accent"
+                  ? "bg-accent/10 font-semibold text-accent shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_22%,transparent)]"
                   : "text-muted hover:bg-surface-2 hover:text-fg",
               )}
               title={`${v.label} (${v.shortcut}) — ${v.hint}`}
             >
+              {active ? (
+                <span
+                  aria-hidden
+                  className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-accent"
+                />
+              ) : null}
               <Icon className="h-4 w-4 shrink-0" />
               <span className="flex-1">{v.label}</span>
-              <kbd className="rounded bg-surface-3 px-1.5 font-mono text-[10px] text-muted">
+              <kbd className="rounded-md bg-surface-3 px-1.5 py-0.5 font-mono text-[10px] text-muted">
                 {v.shortcut}
               </kbd>
             </button>
@@ -236,20 +300,22 @@ function Sidebar() {
       </nav>
 
       <div className="mt-4 space-y-1.5 px-3">
-        <div className="px-1 text-[10px] font-semibold uppercase tracking-widest text-muted">
+        <div className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
           Daily rituals
         </div>
         <button
           type="button"
           onClick={() => setMorningOpen(true)}
-          className="flex w-full items-center justify-between rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-xs text-fg/90 transition hover:border-line-strong"
+          className="flex w-full items-center justify-between rounded-xl border border-line bg-surface-2/70 px-2.5 py-2 text-xs text-fg/90 transition hover:border-amber-400/30 hover:bg-surface-2"
         >
           <span className="flex items-center gap-2">
             <Sunrise className="h-3.5 w-3.5 text-amber-300" />
             Morning plan
           </span>
           {log.morningPlanDone ? (
-            <span className="text-[10px] font-medium text-emerald-400">done</span>
+            <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-300">
+              done
+            </span>
           ) : (
             <span className="text-[10px] text-muted">start</span>
           )}
@@ -257,53 +323,70 @@ function Sidebar() {
         <button
           type="button"
           onClick={() => setEveningOpen(true)}
-          className="flex w-full items-center justify-between rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-xs text-fg/90 transition hover:border-line-strong"
+          className="flex w-full items-center justify-between rounded-xl border border-line bg-surface-2/70 px-2.5 py-2 text-xs text-fg/90 transition hover:border-indigo-400/30 hover:bg-surface-2"
         >
           <span className="flex items-center gap-2">
             <Sunset className="h-3.5 w-3.5 text-indigo-300" />
             Evening shutdown
           </span>
           {log.eveningShutdownDone ? (
-            <span className="text-[10px] font-medium text-emerald-400">done</span>
+            <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-300">
+              done
+            </span>
           ) : (
             <span className="text-[10px] text-muted">start</span>
           )}
         </button>
       </div>
 
-      <div className="mt-auto p-3">
+      <div className="mt-auto space-y-2.5 p-3">
         <button
           type="button"
           onClick={() => setView("analytics")}
-          className="w-full rounded-xl border border-line bg-surface-2 p-3 text-left transition hover:border-line-strong"
+          className="card card-hover w-full p-3 text-left"
           title="Open discipline analytics"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase tracking-widest text-muted">
-              Today&apos;s discipline
-            </span>
-            <span className="text-[10px] text-muted">{formatDayLabel(today, now)}</span>
-          </div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            {breakdown.hasData ? (
-              <>
-                <span className={cn("text-2xl font-bold tabular-nums", tone.text)}>
-                  {breakdown.score}
+          <div className="flex items-center gap-3">
+            <ProgressRing
+              value={breakdown.hasData ? breakdown.score / 100 : 0}
+              size={48}
+              stroke={5}
+              className={breakdown.hasData ? tone.text : "text-muted"}
+              ariaLabel="Today's discipline score"
+            >
+              <span className="text-xs font-bold tabular-nums">
+                {breakdown.hasData ? breakdown.score : "—"}
+              </span>
+            </ProgressRing>
+            <div className="min-w-0 flex-1">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+                Today&apos;s discipline
+              </div>
+              <div className="mt-0.5 flex items-baseline gap-1.5">
+                <span className={cn("text-sm font-bold", breakdown.hasData ? tone.text : "text-muted")}>
+                  {breakdown.hasData ? tone.label : "No data yet"}
                 </span>
-                <span className="text-[11px] text-muted">/ 100 · {tone.label}</span>
-              </>
-            ) : (
-              <span className="text-xs text-muted">No data yet</span>
-            )}
-          </div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-3">
-            <div
-              className={cn("h-full rounded-full transition-all", breakdown.score >= 85 ? "bg-emerald-400" : breakdown.score >= 70 ? "bg-teal-400" : breakdown.score >= 50 ? "bg-amber-400" : "bg-red-400")}
-              style={{ width: `${breakdown.hasData ? breakdown.score : 0}%` }}
-            />
+              </div>
+              <div className="mt-0.5 text-[10px] text-muted">
+                {formatDayLabel(today, now)} · view analytics
+              </div>
+            </div>
           </div>
         </button>
-        <div className="mt-3 grid grid-cols-2 gap-1 text-[10px] text-muted">
+
+        <button
+          type="button"
+          onClick={() => setShortcutsOpen(true)}
+          className="flex w-full items-center justify-between rounded-xl border border-line bg-surface-2/60 px-2.5 py-2 text-xs text-muted transition hover:border-line-strong hover:text-fg"
+        >
+          <span className="flex items-center gap-2">
+            <Keyboard className="h-3.5 w-3.5" />
+            Keyboard shortcuts
+          </span>
+          <kbd className="rounded bg-surface-3 px-1.5 py-0.5 font-mono text-[10px]">?</kbd>
+        </button>
+
+        <div className="grid grid-cols-2 gap-1.5 px-0.5 text-[10px] text-muted">
           <span>
             <kbd className="rounded bg-surface-3 px-1 font-mono">N</kbd> new task
           </span>
@@ -314,7 +397,7 @@ function Sidebar() {
             <kbd className="rounded bg-surface-3 px-1 font-mono">Space</kbd> timer
           </span>
           <span>
-            <kbd className="rounded bg-surface-3 px-1 font-mono">1–5</kbd> views
+            <kbd className="rounded bg-surface-3 px-1 font-mono">1–6</kbd> views
           </span>
         </div>
       </div>
@@ -322,22 +405,66 @@ function Sidebar() {
   );
 }
 
-function SettingsDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+function BottomNav() {
+  const view = useUiStore((s) => s.view);
+  const setView = useUiStore((s) => s.setView);
+
+  return (
+    <nav
+      aria-label="Views"
+      className="relative z-40 shrink-0 border-t border-line/80 bg-surface/85 backdrop-blur-xl lg:hidden"
+      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+    >
+      <div className="grid grid-cols-6 gap-1 px-1.5 py-1.5">
+        {VIEWS.map((v) => {
+          const Icon = VIEW_ICONS[v.id];
+          const active = view === v.id;
+          return (
+            <button
+              key={v.id}
+              type="button"
+              onClick={() => setView(v.id)}
+              aria-current={active ? "page" : undefined}
+              aria-label={v.label}
+              title={`${v.label} (${v.shortcut})`}
+              className={cn(
+                "relative flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-[10px] font-medium transition",
+                active
+                  ? "bg-accent/10 text-accent"
+                  : "text-muted active:bg-surface-2 active:text-fg",
+              )}
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute top-1 h-1 w-1 rounded-full bg-accent transition-opacity",
+                  active ? "opacity-100" : "opacity-0",
+                )}
+              />
+              <Icon className={cn("h-5 w-5", active && "drop-shadow-[0_0_8px_color-mix(in_srgb,var(--color-accent)_60%,transparent)]")} />
+              <span className="max-w-full truncate leading-none">{v.shortLabel}</span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+function SettingsDialog() {
+  const open = useUiStore((s) => s.settingsOpen);
+  const setOpen = useUiStore((s) => s.setSettingsOpen);
   const settings = useAppStore((s) => s.settings);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const showToast = useUiStore((s) => s.showToast);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [dayStart, setDayStart] = useState("06:00");
   const [dayEnd, setDayEnd] = useState("23:00");
   const [slotMinutes, setSlotMinutes] = useState<15 | 30>(15);
   const [pomodoroWork, setPomodoroWork] = useState("50");
   const [pomodoroBreak, setPomodoroBreak] = useState("10");
+  const [accent, setAccent] = useState<AccentId>("emerald");
 
   useEffect(() => {
     if (!open) return;
@@ -346,6 +473,7 @@ function SettingsDialog({
     setSlotMinutes(settings.slotMinutes);
     setPomodoroWork(String(settings.pomodoroWorkMinutes));
     setPomodoroBreak(String(settings.pomodoroBreakMinutes));
+    setAccent(settings.accent ?? "emerald");
   }, [open, settings]);
 
   const startMin = hhmmToMinutes(dayStart);
@@ -364,76 +492,213 @@ function SettingsDialog({
       slotMinutes,
       pomodoroWorkMinutes: Math.round(workMin),
       pomodoroBreakMinutes: Math.round(breakMin),
+      accent,
     });
     showToast("Settings saved.", "success");
-    onOpenChange(false);
+    setOpen(false);
+  };
+
+  const handleExport = () => {
+    const json = useAppStore.getState().exportData();
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `emanotes-backup-${todayKey()}.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    showToast("Backup file downloaded.", "success");
+  };
+
+  const handleImportFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (
+      !window.confirm(
+        "Import this backup? It replaces all tasks, notes, habits and settings in this browser.",
+      )
+    ) {
+      return;
+    }
+    try {
+      const text = await file.text();
+      const result = await useAppStore.getState().importData(text);
+      if (result.ok) {
+        showToast("Backup restored.", "success");
+        setOpen(false);
+      } else {
+        showToast(result.error ?? "Could not import this file.", "warn");
+      }
+    } catch {
+      showToast("Could not read this file.", "warn");
+    }
   };
 
   const inputClass =
-    "w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg outline-none focus:border-accent/60";
+    "w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg outline-none transition focus:border-accent/60";
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="content-anim fixed left-1/2 top-1/2 z-50 w-[min(460px,94vw)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-line-strong bg-surface p-6 shadow-2xl shadow-black/60">
-        <DialogTitle className="text-lg font-bold">Settings</DialogTitle>
-        <DialogDescription className="mt-1 text-xs text-muted">
-          Configure your waking hours, timeline granularity and Pomodoro intervals.
-        </DialogDescription>
-
-        <div className="mt-5 grid grid-cols-2 gap-4">
-          <label className="block text-xs text-muted">
-            Waking day starts
-            <input
-              type="time"
-              value={dayStart}
-              onChange={(e) => setDayStart(e.target.value)}
-              className={cn(inputClass, "mt-1")}
-            />
-          </label>
-          <label className="block text-xs text-muted">
-            Waking day ends
-            <input
-              type="time"
-              value={dayEnd}
-              onChange={(e) => setDayEnd(e.target.value)}
-              className={cn(inputClass, "mt-1")}
-            />
-          </label>
-          <label className="block text-xs text-muted">
-            Timeline slot size
-            <select
-              value={slotMinutes}
-              onChange={(e) => setSlotMinutes(Number(e.target.value) === 30 ? 30 : 15)}
-              className={cn(inputClass, "mt-1")}
-            >
-              <option value={15}>15 minutes</option>
-              <option value={30}>30 minutes</option>
-            </select>
-          </label>
-          <div />
-          <label className="block text-xs text-muted">
-            Pomodoro work (minutes)
-            <input
-              type="number"
-              min={1}
-              max={180}
-              value={pomodoroWork}
-              onChange={(e) => setPomodoroWork(e.target.value)}
-              className={cn(inputClass, "mt-1")}
-            />
-          </label>
-          <label className="block text-xs text-muted">
-            Pomodoro break (minutes)
-            <input
-              type="number"
-              min={1}
-              max={60}
-              value={pomodoroBreak}
-              onChange={(e) => setPomodoroBreak(e.target.value)}
-              className={cn(inputClass, "mt-1")}
-            />
-          </label>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="content-anim fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[min(540px,calc(100vw-1rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto scroll-thin rounded-2xl border border-line-strong bg-surface p-5 shadow-2xl shadow-black/60 sm:p-6">
+        <div className="flex items-center gap-2.5">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent/15 text-accent">
+            <Settings className="h-4 w-4" />
+          </span>
+          <div>
+            <DialogTitle className="text-lg font-bold">Settings</DialogTitle>
+            <DialogDescription className="mt-0.5 text-xs text-muted">
+              Waking hours, timeline granularity, focus intervals, theme and local backups.
+            </DialogDescription>
+          </div>
         </div>
+
+        {/* Schedule */}
+        <section className="mt-5">
+          <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <Timer className="h-3.5 w-3.5" />
+            Day &amp; focus
+          </h3>
+          <div className="mt-2.5 grid grid-cols-2 gap-3 sm:gap-4">
+            <label className="block text-xs text-muted">
+              Waking day starts
+              <input
+                type="time"
+                value={dayStart}
+                onChange={(e) => setDayStart(e.target.value)}
+                className={cn(inputClass, "mt-1")}
+              />
+            </label>
+            <label className="block text-xs text-muted">
+              Waking day ends
+              <input
+                type="time"
+                value={dayEnd}
+                onChange={(e) => setDayEnd(e.target.value)}
+                className={cn(inputClass, "mt-1")}
+              />
+            </label>
+            <label className="block text-xs text-muted">
+              Timeline slot size
+              <select
+                value={slotMinutes}
+                onChange={(e) => setSlotMinutes(Number(e.target.value) === 30 ? 30 : 15)}
+                className={cn(inputClass, "mt-1")}
+              >
+                <option value={15}>15 minutes</option>
+                <option value={30}>30 minutes</option>
+              </select>
+            </label>
+            <div />
+            <label className="block text-xs text-muted">
+              Pomodoro work (minutes)
+              <input
+                type="number"
+                min={1}
+                max={180}
+                value={pomodoroWork}
+                onChange={(e) => setPomodoroWork(e.target.value)}
+                className={cn(inputClass, "mt-1")}
+              />
+            </label>
+            <label className="block text-xs text-muted">
+              Pomodoro break (minutes)
+              <input
+                type="number"
+                min={1}
+                max={60}
+                value={pomodoroBreak}
+                onChange={(e) => setPomodoroBreak(e.target.value)}
+                className={cn(inputClass, "mt-1")}
+              />
+            </label>
+          </div>
+        </section>
+
+        {/* Appearance */}
+        <section className="mt-5">
+          <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <Palette className="h-3.5 w-3.5" />
+            Accent theme
+          </h3>
+          <div className="mt-2.5 grid grid-cols-5 gap-2">
+            {ACCENTS.map((id) => {
+              const meta = ACCENT_META[id];
+              const active = accent === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setAccent(id)}
+                  aria-pressed={active}
+                  aria-label={`${meta.label} accent`}
+                  className={cn(
+                    "flex flex-col items-center gap-1.5 rounded-xl border p-2 text-[10px] font-medium transition",
+                    active
+                      ? "border-accent/60 bg-surface-2 text-fg"
+                      : "border-line bg-surface-2/50 text-muted hover:border-line-strong hover:text-fg",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "grid h-6 w-6 place-items-center rounded-full shadow-inner",
+                      active && "ring-2 ring-white/80 ring-offset-2 ring-offset-surface",
+                    )}
+                    style={{ backgroundColor: meta.base }}
+                  >
+                    {active ? (
+                      <Sparkles className="h-3 w-3 text-black/70" strokeWidth={2.5} />
+                    ) : null}
+                  </span>
+                  <span className="truncate">{meta.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-[11px] text-muted">
+            The accent applies to buttons, highlights and progress rings after you save.
+          </p>
+        </section>
+
+        {/* Data */}
+        <section className="mt-5">
+          <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <Download className="h-3.5 w-3.5" />
+            Data &amp; backup
+          </h3>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted">
+            Everything stays in this browser. Download a JSON backup to move your data to
+            another device, or restore a previous backup.
+          </p>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleExport}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface-2 px-3 text-xs font-medium text-fg transition hover:border-accent/50 hover:text-accent"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export backup
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface-2 px-3 text-xs font-medium text-fg transition hover:border-accent/50 hover:text-accent"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Import backup
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              onChange={(e) => void handleImportFile(e)}
+              className="hidden"
+              aria-label="Choose backup file"
+            />
+          </div>
+        </section>
 
         {invalidWindow ? (
           <p className="mt-3 text-xs text-red-400">
@@ -441,26 +706,24 @@ function SettingsDialog({
           </p>
         ) : null}
         {invalidPomodoro ? (
-          <p className="mt-3 text-xs text-red-400">
+          <p className="mt-2 text-xs text-red-400">
             Pomodoro work and break must be at least 1 minute.
           </p>
         ) : null}
 
-        <div className="mt-6 flex justify-end gap-2">
+        <div className="mt-6 flex justify-end gap-2 border-t border-line pt-4">
           <button
             type="button"
-            onClick={() => onOpenChange(false)}
-            className="rounded-lg border border-line px-3.5 py-2 text-sm text-muted transition hover:bg-surface-2 hover:text-fg"
+            onClick={() => setOpen(false)}
+            className="h-10 rounded-xl border border-line px-3.5 text-sm text-muted transition hover:bg-surface-2 hover:text-fg"
           >
             Cancel
           </button>
           <button
             type="button"
-            onClick={() => {
-              void handleSave();
-            }}
+            onClick={() => void handleSave()}
             disabled={invalidWindow || invalidPomodoro}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-black transition hover:bg-accent-strong"
+            className="press h-10 rounded-xl bg-accent px-4 text-sm font-semibold text-black shadow-lg shadow-accent/20 transition hover:bg-accent-strong disabled:shadow-none"
           >
             Save settings
           </button>
@@ -472,85 +735,111 @@ function SettingsDialog({
 
 function TopBar() {
   const view = useUiStore((s) => s.view);
-  const setView = useUiStore((s) => s.setView);
   const setCommandOpen = useUiStore((s) => s.setCommandOpen);
   const openMorning = useUiStore((s) => s.setMorningOpen);
   const openEvening = useUiStore((s) => s.setEveningOpen);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const setSettingsOpen = useUiStore((s) => s.setSettingsOpen);
+  const setShortcutsOpen = useUiStore((s) => s.setShortcutsOpen);
   const now = useNow(60000);
   const meta = VIEWS.find((v) => v.id === view) ?? VIEWS[0];
+  const Icon = VIEW_ICONS[meta.id];
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line bg-surface/60 px-4">
-      <select
-        aria-label="Switch view"
-        value={view}
-        onChange={(e) => setView(e.target.value as ViewId)}
-        className="rounded-md border border-line bg-surface-2 px-2 py-1 text-xs md:hidden"
-      >
-        {VIEWS.map((v) => (
-          <option key={v.id} value={v.id}>
-            {v.label}
-          </option>
-        ))}
-      </select>
-      <div className="hidden min-w-0 items-baseline gap-2 md:flex">
-        <span className="text-sm font-semibold">{meta.label}</span>
-        <span className="truncate text-xs text-muted">{meta.hint}</span>
+    <header
+      className="flex min-h-14 shrink-0 items-center gap-2 border-b border-line/80 bg-surface/50 px-3 backdrop-blur-xl sm:gap-3 sm:px-5"
+      style={{ paddingTop: "env(safe-area-inset-top)" }}
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent/12 text-accent">
+          <Icon className="h-4 w-4" />
+        </span>
+        <span className="truncate text-sm font-semibold">{meta.label}</span>
       </div>
-      <div className="ml-auto flex items-center gap-2">
+      <div className="hidden min-w-0 items-center gap-2.5 lg:flex">
+        <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent/12 text-accent">
+          <Icon className="h-4 w-4" />
+        </span>
+        <div className="min-w-0">
+          <div className="truncate text-sm font-semibold leading-tight">{meta.label}</div>
+          <div className="truncate text-[11px] text-muted">{meta.hint}</div>
+        </div>
+      </div>
+
+      <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
         <LanguageSwitcher />
-        <span className="hidden text-xs text-muted lg:inline">{formatLongDate(todayKey(now))}</span>
+        <span className="hidden text-xs text-muted xl:inline">
+          {formatLongDate(todayKey(now))}
+        </span>
         <button
           type="button"
           onClick={() => setCommandOpen(true)}
-          className="flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-black transition hover:bg-accent-strong"
-          title="Quick capture a task (N)"
+          className="hidden h-9 items-center gap-2 rounded-xl border border-line bg-surface-2/70 px-2.5 text-xs text-muted transition hover:border-line-strong hover:text-fg md:flex"
+          title="Search tasks and notes, or run a command (⌘K)"
         >
-          <Plus className="h-3.5 w-3.5" />
-          New task
-          <kbd className="rounded bg-black/15 px-1 font-mono text-[10px]">N</kbd>
+          <Sparkles className="h-3.5 w-3.5 text-accent" />
+          Search or jump…
+          <kbd className="rounded bg-surface-3 px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd>
+        </button>
+        <button
+          type="button"
+          onClick={() => setCommandOpen(true)}
+          className="press flex h-10 items-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-semibold text-black shadow-lg shadow-accent/20 transition hover:bg-accent-strong sm:h-9 sm:px-3"
+          title="Quick capture a task (N)"
+          aria-label="New task"
+        >
+          <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+          <span className="hidden sm:inline">New task</span>
+          <span className="sm:hidden">New</span>
+          <kbd className="hidden rounded bg-black/15 px-1 font-mono text-[10px] md:inline">N</kbd>
         </button>
         <button
           type="button"
           onClick={() => openMorning(true)}
-          className="flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs text-muted transition hover:border-line-strong hover:text-fg"
+          className="hidden h-9 w-9 place-items-center rounded-xl border border-line text-muted transition hover:border-amber-400/40 hover:text-amber-300 md:grid"
           title="Morning planning ritual"
           aria-label="Open morning planning ritual"
         >
-          <Sunrise className="h-3.5 w-3.5" />
+          <Sunrise className="h-4 w-4" />
         </button>
         <button
           type="button"
           onClick={() => openEvening(true)}
-          className="flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs text-muted transition hover:border-line-strong hover:text-fg"
+          className="hidden h-9 w-9 place-items-center rounded-xl border border-line text-muted transition hover:border-indigo-400/40 hover:text-indigo-300 md:grid"
           title="Evening shutdown ritual"
           aria-label="Open evening shutdown ritual"
         >
-          <Sunset className="h-3.5 w-3.5" />
+          <Sunset className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setShortcutsOpen(true)}
+          className="grid h-10 w-10 place-items-center rounded-xl border border-line text-muted transition hover:border-line-strong hover:text-fg sm:h-9 sm:w-9"
+          title="Keyboard shortcuts (?)"
+          aria-label="Show keyboard shortcuts"
+        >
+          <CircleHelp className="h-4 w-4" />
         </button>
         <button
           type="button"
           onClick={() => setSettingsOpen(true)}
-          className="grid h-8 w-8 place-items-center rounded-lg border border-line text-muted transition hover:border-line-strong hover:text-fg"
+          className="grid h-10 w-10 place-items-center rounded-xl border border-line text-muted transition hover:border-line-strong hover:text-fg sm:h-9 sm:w-9"
           title="Settings"
           aria-label="Open settings"
         >
-          <Settings className="h-3.5 w-3.5" />
+          <Settings className="h-4 w-4" />
         </button>
       </div>
-      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
     </header>
   );
 }
 
 function LoadingScreen() {
   return (
-    <div className="flex h-dvh w-full flex-col items-center justify-center gap-3 bg-bg text-fg">
-      <div className="grid h-11 w-11 place-items-center rounded-xl bg-accent/15 text-accent">
-        <Command className="h-5 w-5 animate-pulse" />
+    <div className="app-bg flex h-dvh w-full flex-col items-center justify-center gap-3 text-fg">
+      <div className="accent-pulse grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-accent to-accent-strong text-black shadow-lg shadow-accent/25">
+        <Command className="h-5 w-5" />
       </div>
-      <div className="text-sm font-semibold tracking-tight">Emanotes</div>
+      <div className="text-base font-bold tracking-tight">Emanotes</div>
       <div className="text-xs text-muted">Opening your local workspace…</div>
     </div>
   );
@@ -585,17 +874,20 @@ export function AppShell() {
   }
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-bg text-fg">
+    <div className="app-bg flex h-dvh w-full overflow-hidden text-fg">
+      <ThemeSync />
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
         <main className="min-h-0 flex-1 overflow-hidden">
+          {view === "today" && <TodayView />}
           {view === "planner" && <PlannerView />}
           {view === "tasks" && <TasksView />}
           {view === "notes" && <NotesView />}
           {view === "habits" && <HabitsView />}
           {view === "analytics" && <AnalyticsView />}
         </main>
+        <BottomNav />
       </div>
 
       <TaskDrawer />
@@ -604,6 +896,8 @@ export function AppShell() {
       <CommandPalette />
       <MorningWizard />
       <EveningWizard />
+      <SettingsDialog />
+      <ShortcutsDialog />
       <Toast />
     </div>
   );

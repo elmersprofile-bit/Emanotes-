@@ -122,8 +122,8 @@ export function MorningWizard() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="content-anim fixed left-1/2 top-1/2 z-50 flex max-h-[88vh] w-[min(760px,94vw)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line-strong bg-surface shadow-2xl shadow-black/60">
-        <div className="border-b border-line px-6 pb-4 pt-5 pr-14">
+      <DialogContent className="content-anim fixed left-1/2 top-1/2 z-50 flex max-h-[92dvh] w-[min(760px,calc(100vw-1rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line-strong bg-surface shadow-2xl shadow-black/60 sm:max-h-[88vh] sm:w-[min(760px,94vw)]">
+        <div className="border-b border-line px-4 pb-4 pt-4 pr-12 sm:px-6 sm:pt-5 sm:pr-14">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-accent">
             <Sunrise className="h-4 w-4" />
             Morning Ritual
@@ -140,7 +140,7 @@ export function MorningWizard() {
           ) : null}
         </div>
 
-        <div className="scroll-thin flex-1 space-y-6 overflow-y-auto px-6 py-5">
+        <div className="scroll-thin flex-1 space-y-6 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
           {/* 1 — Yesterday's unfinished tasks */}
           <section>
             <h3 className="flex items-center gap-2 text-sm font-semibold text-fg">
@@ -192,7 +192,7 @@ export function MorningWizard() {
                             onClick={() => {
                               void handleMoveToToday(task);
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface-3 px-2 py-1 text-xs font-medium text-fg transition hover:bg-surface-3/70 disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface-3 px-2.5 py-2 text-xs font-medium text-fg transition hover:bg-surface-3/70 disabled:opacity-50 sm:py-1"
                           >
                             <MoveRight className="h-3.5 w-3.5" />
                             Move to today
@@ -204,7 +204,7 @@ export function MorningWizard() {
                           onClick={() => {
                             void handleMarkDone(task);
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface-3 px-2 py-1 text-xs font-medium text-emerald-300 transition hover:bg-surface-3/70 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface-3 px-2.5 py-2 text-xs font-medium text-emerald-300 transition hover:bg-surface-3/70 disabled:opacity-50 sm:py-1"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           Mark done
@@ -215,7 +215,7 @@ export function MorningWizard() {
                           onClick={() => {
                             void handleReturnToBacklog(task);
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface-3 px-2 py-1 text-xs font-medium text-muted transition hover:bg-surface-3/70 hover:text-fg disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface-3 px-2.5 py-2 text-xs font-medium text-muted transition hover:bg-surface-3/70 hover:text-fg disabled:opacity-50 sm:py-1"
                         >
                           <Undo2 className="h-3.5 w-3.5" />
                           Return to backlog
@@ -350,13 +350,16 @@ export function MorningWizard() {
           </section>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4">
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-6 sm:py-4"
+          style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+        >
           <p className="text-xs text-muted">{selected.length}/3 non-negotiables selected</p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none">
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-lg border border-line px-3 py-2 text-sm text-muted transition hover:bg-surface-2 hover:text-fg"
+              className="h-10 rounded-lg border border-line px-3 text-sm text-muted transition hover:bg-surface-2 hover:text-fg sm:h-9"
             >
               Cancel
             </button>
@@ -365,7 +368,7 @@ export function MorningWizard() {
               onClick={() => {
                 void handleLockIn();
               }}
-              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-black transition hover:bg-accent-strong"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-black transition hover:bg-accent-strong sm:h-9"
             >
               <CalendarCheck2 className="h-4 w-4" />
               Lock in today&apos;s plan

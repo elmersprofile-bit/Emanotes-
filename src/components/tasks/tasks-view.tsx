@@ -5,6 +5,7 @@ import {
   CalendarPlus,
   Check,
   ChevronRight,
+  Columns3,
   FolderKanban,
   LayoutGrid,
   List,
@@ -32,12 +33,36 @@ import { useUiStore } from "@/lib/ui-store";
 import { cn, formatMinutes } from "@/lib/utils";
 import { EisenhowerMatrix } from "./eisenhower-matrix";
 import { ProjectPanel } from "./project-panel";
+import { TaskBoard } from "./task-board";
 
 type StatusFilter = "open" | "done" | "all";
 type SortBy = "manual" | "priority" | "deadline" | "estimate";
-type ViewMode = "list" | "matrix";
+type ViewMode = "list" | "board" | "matrix";
 
 const PRIORITY_RANK: Record<Priority, number> = { P1: 0, P2: 1, P3: 2, P4: 3 };
+
+function sortTaskList(tasks: Task[], sortBy: SortBy): Task[] {
+  const arr = [...tasks];
+  if (sortBy === "priority") {
+    arr.sort(
+      (a, b) =>
+        PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] ||
+        (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999") ||
+        a.order - b.order,
+    );
+  } else if (sortBy === "deadline") {
+    arr.sort((a, b) => {
+      const ad = a.deadline ? new Date(a.deadline).getTime() : Number.MAX_SAFE_INTEGER;
+      const bd = b.deadline ? new Date(b.deadline).getTime() : Number.MAX_SAFE_INTEGER;
+      return ad - bd || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
+    });
+  } else if (sortBy === "estimate") {
+    arr.sort((a, b) => b.estimateMinutes - a.estimateMinutes);
+  } else {
+    arr.sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt));
+  }
+  return arr;
+}
 
 /** Master Task Engine: quick add (natural language), filters, list and matrix. */
 export function TasksView() {
@@ -73,11 +98,10 @@ export function TasksView() {
   const openCount = tasks.filter((t) => t.status !== "done").length;
   const doneCount = tasks.length - openCount;
 
-  const filtered = useMemo(() => {
+  // Everything except the status filter; the board shows all three statuses.
+  const baseFiltered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return tasks.filter((task) => {
-      if (statusFilter === "open" && task.status === "done") return false;
-      if (statusFilter === "done" && task.status !== "done") return false;
       if (effectiveProject && task.projectId !== effectiveProject) return false;
       if (selectedPriorities.length > 0 && !selectedPriorities.includes(task.priority)) {
         return false;
@@ -95,30 +119,24 @@ export function TasksView() {
       }
       return true;
     });
-  }, [tasks, statusFilter, effectiveProject, selectedPriorities, energyFilter, search]);
+  }, [tasks, effectiveProject, selectedPriorities, energyFilter, search]);
 
-  const sorted = useMemo(() => {
-    const arr = [...filtered];
-    if (sortBy === "priority") {
-      arr.sort(
-        (a, b) =>
-          PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] ||
-          (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999") ||
-          a.order - b.order,
-      );
-    } else if (sortBy === "deadline") {
-      arr.sort((a, b) => {
-        const ad = a.deadline ? new Date(a.deadline).getTime() : Number.MAX_SAFE_INTEGER;
-        const bd = b.deadline ? new Date(b.deadline).getTime() : Number.MAX_SAFE_INTEGER;
-        return ad - bd || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
-      });
-    } else if (sortBy === "estimate") {
-      arr.sort((a, b) => b.estimateMinutes - a.estimateMinutes);
-    } else {
-      arr.sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt));
-    }
-    return arr;
-  }, [filtered, sortBy]);
+  const filtered = useMemo(
+    () =>
+      baseFiltered.filter((task) => {
+        if (statusFilter === "open") return task.status !== "done";
+        if (statusFilter === "done") return task.status === "done";
+        return true;
+      }),
+    [baseFiltered, statusFilter],
+  );
+
+  const sorted = useMemo(() => sortTaskList(filtered, sortBy), [filtered, sortBy]);
+  const boardTasks = useMemo(
+    () => sortTaskList(baseFiltered, sortBy),
+    [baseFiltered, sortBy],
+  );
+  const quickDraft = useMemo(() => parseNaturalTask(quickAdd, now), [quickAdd, now]);
 
   const handleQuickAdd = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -169,7 +187,7 @@ export function TasksView() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 space-y-3 border-b border-line bg-surface px-6 py-4">
+      <div className="shrink-0 space-y-3 border-b border-line bg-surface px-3 py-3 sm:px-6 sm:py-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-semibold tracking-tight">Task Engine</h2>
@@ -196,31 +214,47 @@ export function TasksView() {
         </div>
 
         <form onSubmit={(e) => void handleQuickAdd(e)} className="flex items-center gap-2">
-          <div className="relative flex-1">
+          <div className="relative min-w-0 flex-1">
             <Plus className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               value={quickAdd}
               onChange={(e) => setQuickAdd(e.target.value)}
               placeholder='Quick add: "Write report !p1 #work 90m due tomorrow 5pm ~deep"'
               aria-label="Quick add task"
-              className={cn(inputClass, "h-9 w-full pl-8 text-sm")}
+              className={cn(inputClass, "h-10 w-full pl-8 text-sm sm:h-9")}
             />
           </div>
           <button
             type="submit"
             disabled={!quickAdd.trim()}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-semibold text-black transition hover:bg-accent-strong disabled:opacity-50"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-black transition hover:bg-accent-strong disabled:opacity-50 sm:h-9 sm:px-3.5"
           >
             <Plus className="h-3.5 w-3.5" />
             Add task
           </button>
         </form>
-        <p className="text-[11px] text-muted">
-          Syntax: <code className={codeClass}>!p1</code> priority ·{" "}
-          <code className={codeClass}>#tag</code> tag · <code className={codeClass}>90m</code>{" "}
-          estimate · <code className={codeClass}>due tomorrow 5pm</code> deadline ·{" "}
-          <code className={codeClass}>~deep</code> energy
-        </p>
+        {quickAdd.trim() ? (
+          <div className="fade-in flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
+            <span className="font-medium text-fg">{quickDraft.title}</span>
+            <PriorityBadge priority={quickDraft.priority} />
+            {quickDraft.tags.map((tag) => (
+              <TagChip key={tag} tag={tag} />
+            ))}
+            <span>{formatMinutes(quickDraft.estimateMinutes ?? 30)} estimate</span>
+            {quickDraft.deadline ? (
+              <DeadlineBadge deadline={quickDraft.deadline} />
+            ) : (
+              <span>No deadline</span>
+            )}
+          </div>
+        ) : (
+          <p className="hidden text-[11px] text-muted sm:block">
+            Syntax: <code className={codeClass}>!p1</code> priority ·{" "}
+            <code className={codeClass}>#tag</code> tag · <code className={codeClass}>90m</code>{" "}
+            estimate · <code className={codeClass}>due tomorrow 5pm</code> deadline ·{" "}
+            <code className={codeClass}>~deep</code> energy
+          </p>
+        )}
 
         {/* Project chips */}
         <div className="flex flex-wrap items-center gap-1.5">
@@ -275,14 +309,14 @@ export function TasksView() {
 
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
+          <div className="relative w-full sm:w-44">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search tasks…"
               aria-label="Search tasks"
-              className={cn(inputClass, "h-8 w-44 pl-8 pr-7")}
+              className={cn(inputClass, "h-10 w-full pl-8 pr-7 sm:h-8")}
             />
             {search ? (
               <button
@@ -296,16 +330,18 @@ export function TasksView() {
             ) : null}
           </div>
 
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-            className={selectClass}
-            aria-label="Status filter"
-          >
-            <option value="open">Open</option>
-            <option value="done">Done</option>
-            <option value="all">All statuses</option>
-          </select>
+          {viewMode !== "board" ? (
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+              className={selectClass}
+              aria-label="Status filter"
+            >
+              <option value="open">Open</option>
+              <option value="done">Done</option>
+              <option value="all">All statuses</option>
+            </select>
+          ) : null}
 
           <select
             value={energyFilter}
@@ -344,7 +380,7 @@ export function TasksView() {
                   title={PRIORITY_META[priority].label}
                   onClick={() => togglePriority(priority)}
                   className={cn(
-                    "inline-flex h-8 items-center rounded-lg border px-2 text-[11px] font-semibold transition",
+                    "inline-flex h-10 items-center rounded-lg border px-3 text-[11px] font-semibold transition sm:h-8 sm:px-2",
                     active
                       ? PRIORITY_META[priority].badge
                       : "border-line bg-surface-2 text-muted hover:text-fg",
@@ -362,7 +398,7 @@ export function TasksView() {
               onClick={() => setViewMode("list")}
               aria-pressed={viewMode === "list"}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition",
+                "inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-xs transition sm:h-7 sm:py-1",
                 viewMode === "list" ? "bg-surface-3 text-fg" : "text-muted hover:text-fg",
               )}
             >
@@ -371,10 +407,22 @@ export function TasksView() {
             </button>
             <button
               type="button"
+              onClick={() => setViewMode("board")}
+              aria-pressed={viewMode === "board"}
+              className={cn(
+                "inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-xs transition sm:h-7 sm:py-1",
+                viewMode === "board" ? "bg-surface-3 text-fg" : "text-muted hover:text-fg",
+              )}
+            >
+              <Columns3 className="h-3.5 w-3.5" />
+              Board
+            </button>
+            <button
+              type="button"
               onClick={() => setViewMode("matrix")}
               aria-pressed={viewMode === "matrix"}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition",
+                "inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-xs transition sm:h-7 sm:py-1",
                 viewMode === "matrix" ? "bg-surface-3 text-fg" : "text-muted hover:text-fg",
               )}
             >
@@ -385,13 +433,15 @@ export function TasksView() {
         </div>
       </div>
 
-      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-6 py-4">
+      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:px-6 sm:py-4">
         {viewMode === "matrix" ? (
           <EisenhowerMatrix
             tasks={sorted.filter((t) => t.status !== "done")}
             onToggle={(task) => void handleToggle(task)}
             onOpen={openTask}
           />
+        ) : viewMode === "board" ? (
+          <TaskBoard tasks={boardTasks} onOpen={openTask} />
         ) : sorted.length === 0 ? (
           <TasksEmptyState hasAny={tasks.length > 0} onClear={clearFilters} />
         ) : (
@@ -481,17 +531,25 @@ function TaskListRow({
   return (
     <div
       className={cn(
-        "group flex items-start gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 transition hover:border-line-strong",
+        "card-hover group relative flex items-start gap-2 overflow-hidden rounded-xl border border-line bg-surface py-3 pl-3.5 pr-2.5 transition hover:border-line-strong hover:bg-surface-2/40 sm:gap-3 sm:py-2.5 sm:pl-4 sm:pr-3",
         done && "opacity-75",
       )}
     >
+      <span
+        aria-hidden
+        className={cn(
+          "absolute inset-y-0 left-0 w-[3px]",
+          PRIORITY_META[task.priority].bar,
+          done && "opacity-30",
+        )}
+      />
       <button
         type="button"
         onClick={() => onToggle(task)}
         aria-label={done ? `Reopen ${task.title}` : `Complete ${task.title}`}
         title={blocked ? "Blocked by an open task" : done ? "Reopen task" : "Mark done"}
         className={cn(
-          "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border transition",
+          "mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md border transition sm:h-5 sm:w-5",
           done
             ? "border-accent bg-accent text-black"
             : blocked
@@ -620,11 +678,11 @@ function TaskListRow({
 const inputClass =
   "rounded-lg border border-line bg-surface-2 px-2.5 text-xs text-fg placeholder:text-muted outline-none transition focus:border-accent/60";
 const selectClass =
-  "h-8 rounded-lg border border-line bg-surface-2 px-2 text-xs text-fg outline-none transition focus:border-accent/60";
+  "h-10 rounded-lg border border-line bg-surface-2 px-2 text-xs text-fg outline-none transition focus:border-accent/60 sm:h-8";
 const chipBase =
   "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition";
 const codeClass = "rounded bg-surface-3 px-1 py-0.5 text-[10px] text-fg";
 const secondaryBtn =
-  "inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-xs font-medium text-fg transition hover:border-line-strong";
+  "inline-flex h-10 items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 text-xs font-medium text-fg transition hover:border-line-strong sm:h-8 sm:px-2.5 sm:py-1.5";
 const iconBtn =
-  "grid h-7 w-7 place-items-center rounded-lg border border-line bg-surface-2 text-muted transition hover:border-line-strong hover:text-fg";
+  "grid h-9 w-9 place-items-center rounded-lg border border-line bg-surface-2 text-muted transition hover:border-line-strong hover:text-fg lg:h-7 lg:w-7";

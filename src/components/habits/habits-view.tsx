@@ -5,7 +5,7 @@ import { Check, Circle, Flame, Plus, Trash2, Trophy } from "lucide-react";
 import { HabitHeatmap } from "@/components/habits/heatmap";
 import { useNow } from "@/hooks/use-now";
 import { getHabitBestStreak, getHabitStreak } from "@/lib/discipline";
-import { dateKeyOf, todayKey, weekdayOf } from "@/lib/dates";
+import { addDaysKey, dateKeyOf, fromDateKey, todayKey, weekdayOf } from "@/lib/dates";
 import { useAppStore } from "@/lib/store";
 import type { Habit } from "@/lib/types";
 import { DAY_NAMES_SHORT, HABIT_COLORS } from "@/lib/ui";
@@ -61,6 +61,46 @@ export function HabitsView() {
   );
   const doneToday = dueToday.filter((h) => checkedToday.has(h.id)).length;
 
+  const last7Days = useMemo(
+    () => Array.from({ length: 7 }, (_, i) => addDaysKey(today, i - 6)),
+    [today],
+  );
+
+  const weekStats = useMemo(() => {
+    let due = 0;
+    let done = 0;
+    for (const key of last7Days) {
+      const dow = weekdayOf(key);
+      const checked = new Set(
+        habitChecks.filter((c) => c.date === key).map((c) => c.habitId),
+      );
+      for (const habit of activeHabits) {
+        if (
+          !habit.schedule.includes(dow) ||
+          (dateKeyOf(habit.createdAt) ?? "0000-00-00") > key
+        ) {
+          continue;
+        }
+        due += 1;
+        if (checked.has(habit.id)) done += 1;
+      }
+    }
+    return {
+      due,
+      done,
+      rate: due > 0 ? Math.round((done / due) * 100) : null,
+    };
+  }, [last7Days, activeHabits, habitChecks]);
+
+  const bestCurrentStreak = activeHabits.reduce(
+    (max, habit) => Math.max(max, getHabitStreak(habit, today, habitChecks)),
+    0,
+  );
+  const bestEverStreak = activeHabits.reduce(
+    (max, habit) => Math.max(max, getHabitBestStreak(habit, today, habitChecks)),
+    0,
+  );
+
   const toggleDay = (day: number) => {
     setSchedule((prev) =>
       prev.includes(day)
@@ -101,28 +141,86 @@ export function HabitsView() {
 
   return (
     <div className="h-full overflow-y-auto scroll-thin">
-      <div className="mx-auto max-w-6xl space-y-6 p-6">
+      <div className="mx-auto max-w-6xl space-y-5 p-4 sm:space-y-6 sm:p-6">
         {/* Header */}
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Habits &amp; Streaks</h1>
-            <p className="mt-1 text-sm text-muted">
-              Daily non-negotiables. Check them off and keep the chain alive.
-            </p>
+        <div className="fade-up flex flex-wrap items-end justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-amber-500/25 bg-amber-500/10 text-amber-300">
+              <Flame className="h-5 w-5" />
+            </span>
+            <div>
+              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+                Habits &amp; Streaks
+              </h1>
+              <p className="mt-1 text-sm text-muted">
+                Daily non-negotiables. Check them off and keep the chain alive.
+              </p>
+            </div>
           </div>
-          <div className="rounded-xl border border-line bg-surface px-4 py-2 text-sm">
-            <span className="text-muted">Today: </span>
-            <span className="font-semibold tabular-nums text-fg">
+          <div className="card flex items-center gap-2 px-4 py-2.5 text-sm">
+            <span className="text-muted">Today</span>
+            <span className="font-bold tabular-nums text-fg">
               {doneToday}/{dueToday.length}
             </span>
-            <span className="text-muted"> habits done</span>
+            <span className="text-muted">habits done</span>
+          </div>
+        </div>
+
+        {/* Weekly stats */}
+        <div className="fade-up grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+          <div className="card p-3">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+              Active habits
+            </div>
+            <div className="mt-1.5 text-2xl font-bold leading-none tabular-nums">
+              {activeHabits.length}
+            </div>
+          </div>
+          <div className="card p-3">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+              Current best streak
+            </div>
+            <div className="mt-1.5 flex items-baseline gap-1.5">
+              <span className="text-2xl font-bold leading-none tabular-nums text-amber-300">
+                {bestCurrentStreak}
+              </span>
+              <span className="text-xs text-muted">
+                day{bestCurrentStreak === 1 ? "" : "s"}
+              </span>
+            </div>
+          </div>
+          <div className="card p-3">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+              7-day completion
+            </div>
+            <div className="mt-1.5 flex items-baseline gap-1.5">
+              <span className="text-2xl font-bold leading-none tabular-nums text-accent">
+                {weekStats.rate !== null ? `${weekStats.rate}%` : "—"}
+              </span>
+              <span className="text-xs text-muted">
+                {weekStats.done}/{weekStats.due}
+              </span>
+            </div>
+          </div>
+          <div className="card p-3">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+              All-time best
+            </div>
+            <div className="mt-1.5 flex items-baseline gap-1.5">
+              <span className="text-2xl font-bold leading-none tabular-nums">
+                {bestEverStreak}
+              </span>
+              <span className="text-xs text-muted">
+                day{bestEverStreak === 1 ? "" : "s"}
+              </span>
+            </div>
           </div>
         </div>
 
         {/* Add habit */}
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-xl border border-line bg-surface p-5"
+          className="space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-5"
         >
           <div className="flex items-center gap-2 text-sm font-semibold">
             <Plus className="h-4 w-4 text-accent" />
@@ -135,11 +233,11 @@ export function HabitsView() {
               onChange={(e) => setName(e.target.value)}
               placeholder="Habit name — e.g. Morning pages, 6:00 AM workout, No sugar"
               aria-label="Habit name"
-              className="min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none"
+              className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none sm:h-9"
             />
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-black transition hover:bg-accent-strong"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-black transition hover:bg-accent-strong sm:h-9"
             >
               <Plus className="h-4 w-4" />
               Add habit
@@ -160,7 +258,7 @@ export function HabitsView() {
                     aria-pressed={color === c}
                     onClick={() => setColor(c)}
                     className={cn(
-                      "h-6 w-6 rounded-full border border-white/10 transition",
+                      "h-7 w-7 rounded-full border border-white/10 transition sm:h-6 sm:w-6",
                       color === c &&
                         "ring-2 ring-fg ring-offset-2 ring-offset-surface",
                     )}
@@ -184,7 +282,7 @@ export function HabitsView() {
                       aria-pressed={active}
                       onClick={() => toggleDay(day)}
                       className={cn(
-                        "h-7 min-w-9 rounded-md border px-2 text-xs font-medium transition",
+                        "h-9 min-w-10 rounded-md border px-2 text-xs font-medium transition sm:h-7 sm:min-w-9",
                         active
                           ? "border-line-strong bg-surface-3 text-fg"
                           : "border-line bg-transparent text-muted hover:text-fg",
@@ -218,7 +316,7 @@ export function HabitsView() {
               return (
                 <section
                   key={habit.id}
-                  className="space-y-4 rounded-xl border border-line bg-surface p-5"
+                  className="space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-5"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
@@ -256,7 +354,7 @@ export function HabitsView() {
                         onClick={() => void toggleHabit(habit.id, today)}
                         aria-pressed={isDone}
                         className={cn(
-                          "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold transition",
+                          "inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold transition sm:h-9 sm:py-1.5",
                           isDone
                             ? "shadow-[0_0_20px_-8px_currentColor]"
                             : "border-line bg-surface-2 text-muted hover:border-line-strong hover:text-fg",
@@ -283,10 +381,83 @@ export function HabitsView() {
                         onClick={() => void handleDelete(habit)}
                         aria-label={`Delete habit ${habit.name}`}
                         title="Delete habit"
-                        className="grid h-8 w-8 place-items-center rounded-lg text-muted transition hover:bg-red-500/10 hover:text-red-400"
+                        className="grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-red-500/10 hover:text-red-400"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
+                    </div>
+                  </div>
+
+                  {/* Last 7 days quick check */}
+                  <div className="rounded-xl border border-line/70 bg-surface-2/40 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+                        Last 7 days
+                      </span>
+                      <span className="text-[10px] text-muted">
+                        Tap a day to check or uncheck
+                      </span>
+                    </div>
+                    <div className="mt-2 flex items-center gap-1.5">
+                      {last7Days.map((key) => {
+                        const checked = habitChecks.some(
+                          (c) => c.habitId === habit.id && c.date === key,
+                        );
+                        const scheduled =
+                          habit.schedule.includes(weekdayOf(key)) &&
+                          key >= (dateKeyOf(habit.createdAt) ?? "0000-00-00");
+                        const isTodayKey = key === today;
+                        const date = fromDateKey(key);
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => void toggleHabit(habit.id, key)}
+                            aria-pressed={checked}
+                            aria-label={`${habit.name} on ${DAY_NAMES_SHORT[weekdayOf(key)]} ${date.getDate()} — ${checked ? "done" : scheduled ? "not done" : "not scheduled"}`}
+                            title={`${DAY_NAMES_SHORT[weekdayOf(key)]}, ${date.getDate()} · ${checked ? "Done — tap to undo" : scheduled ? "Not done — tap to check" : "Not scheduled"}`}
+                            className={cn(
+                              "flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl border text-[10px] transition sm:h-12 sm:max-w-12",
+                              checked
+                                ? "border-transparent font-semibold text-black"
+                                : scheduled
+                                  ? "border-line bg-surface text-fg hover:border-line-strong hover:bg-surface-2"
+                                  : "border-line/50 bg-surface-2/30 text-muted/60 hover:text-fg",
+                              isTodayKey && !checked && "ring-1 ring-inset ring-white/15",
+                            )}
+                            style={
+                              checked
+                                ? { backgroundColor: habit.color }
+                                : isTodayKey && scheduled
+                                  ? { borderColor: `${habit.color}80` }
+                                  : undefined
+                            }
+                          >
+                            <span
+                              className={cn(
+                                "text-[9px] font-semibold uppercase leading-none",
+                                checked ? "text-black/65" : "opacity-70",
+                              )}
+                            >
+                              {DAY_NAMES_SHORT[weekdayOf(key)].slice(0, 1)}
+                            </span>
+                            <span className="text-xs font-bold leading-none tabular-nums">
+                              {date.getDate()}
+                            </span>
+                            <span
+                              aria-hidden
+                              className={cn(
+                                "h-1 w-1 rounded-full",
+                                checked
+                                  ? "bg-black/60"
+                                  : scheduled
+                                    ? "bg-line-strong"
+                                    : "bg-transparent",
+                              )}
+                            />
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 

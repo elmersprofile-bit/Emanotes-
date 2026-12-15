@@ -56,7 +56,7 @@ export function FocusHud() {
   return (
     <div
       role="status"
-      className="content-anim fixed bottom-4 right-4 z-[80] w-72 rounded-2xl border border-line-strong bg-surface/95 p-4 shadow-2xl shadow-black/60 backdrop-blur"
+      className="content-anim fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-3 right-3 z-[80] rounded-2xl border border-line-strong bg-surface/95 p-3.5 shadow-2xl shadow-black/60 backdrop-blur sm:left-auto sm:right-4 sm:w-80 sm:p-4 lg:bottom-4 lg:w-72"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
@@ -67,7 +67,7 @@ export function FocusHud() {
           onClick={expand}
           aria-label="Expand focus mode"
           title="Expand focus mode"
-          className="grid h-7 w-7 place-items-center rounded-lg border border-line text-muted transition hover:bg-surface-3 hover:text-fg"
+          className="grid h-9 w-9 place-items-center rounded-lg border border-line text-muted transition hover:bg-surface-3 hover:text-fg sm:h-8 sm:w-8"
         >
           <Maximize2 className="h-3.5 w-3.5" />
         </button>
@@ -100,7 +100,7 @@ export function FocusHud() {
           <button
             type="button"
             onClick={expand}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-black transition hover:bg-accent-strong"
+            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-black transition hover:bg-accent-strong"
           >
             Open focus
           </button>
@@ -108,7 +108,7 @@ export function FocusHud() {
           <button
             type="button"
             onClick={timer.pause}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-black transition hover:bg-accent-strong"
+            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-black transition hover:bg-accent-strong"
           >
             <Pause className="h-3.5 w-3.5" />
             Pause
@@ -117,7 +117,7 @@ export function FocusHud() {
           <button
             type="button"
             onClick={timer.resume}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-black transition hover:bg-accent-strong"
+            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-black transition hover:bg-accent-strong"
           >
             <Play className="h-3.5 w-3.5" />
             Resume
@@ -128,7 +128,7 @@ export function FocusHud() {
           onClick={() => {
             void handleStop();
           }}
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-medium text-muted transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-300"
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-line px-3 text-xs font-medium text-muted transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-300"
         >
           <Square className="h-3.5 w-3.5" />
           {finished ? "Close" : "Stop"}

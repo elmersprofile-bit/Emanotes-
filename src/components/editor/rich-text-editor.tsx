@@ -107,7 +107,7 @@ function ToolbarButton({
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
       className={cn(
-        "grid h-7 w-7 place-items-center rounded-md text-muted transition hover:bg-surface-3 hover:text-fg disabled:pointer-events-none disabled:opacity-30",
+        "grid h-9 w-9 place-items-center rounded-md text-muted transition hover:bg-surface-3 hover:text-fg disabled:pointer-events-none disabled:opacity-30 sm:h-7 sm:w-7",
         active && "bg-surface-3 text-accent",
       )}
     >
@@ -489,7 +489,7 @@ export function RichTextEditor({
         <div
           role="listbox"
           aria-label="Link to a note, task, or project"
-          className="content-anim fixed z-[80] w-72 overflow-hidden rounded-xl border border-line-strong bg-surface-2 shadow-2xl shadow-black/60"
+          className="content-anim fixed z-[80] w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-line-strong bg-surface-2 shadow-2xl shadow-black/60"
           style={{ left: suggestion.x, top: suggestion.y }}
         >
           <div className="border-b border-line px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted">
@@ -516,7 +516,7 @@ export function RichTextEditor({
                       }}
                       onClick={() => insertTargetRef.current(item)}
                       className={cn(
-                        "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition",
+                        "flex w-full items-center gap-2 rounded-lg px-2 py-2.5 text-left text-sm transition sm:py-1.5",
                         index === highlight
                           ? "bg-surface-3 text-fg"
                           : "text-muted hover:bg-surface-3/60 hover:text-fg",

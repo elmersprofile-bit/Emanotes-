@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   slotMinutes: 15,
   pomodoroWorkMinutes: 50,
   pomodoroBreakMinutes: 10,
+  accent: "emerald",
 };
 
 class EmanotesDB extends Dexie {

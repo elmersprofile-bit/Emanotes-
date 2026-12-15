@@ -1,4 +1,41 @@
-import type { EnergyLevel, Priority, QuadrantId, Task, ViewId } from "./types";
+import type {
+  AccentId,
+  EnergyLevel,
+  Priority,
+  QuadrantId,
+  Task,
+  ViewId,
+} from "./types";
+
+export const ACCENT_META: Record<
+  AccentId,
+  { label: string; base: string; strong: string; soft: string }
+> = {
+  emerald: { label: "Emerald", base: "#34d399", strong: "#10b981", soft: "#34d399" },
+  sky: { label: "Sky", base: "#38bdf8", strong: "#0ea5e9", soft: "#38bdf8" },
+  violet: { label: "Violet", base: "#a78bfa", strong: "#8b5cf6", soft: "#a78bfa" },
+  amber: { label: "Amber", base: "#fbbf24", strong: "#f59e0b", soft: "#fbbf24" },
+  rose: { label: "Rose", base: "#fb7185", strong: "#f43f5e", soft: "#fb7185" },
+};
+
+export const ACCENTS: AccentId[] = ["emerald", "sky", "violet", "amber", "rose"];
+
+/** Apply an accent theme by overriding the Tailwind theme CSS variables. */
+export function applyAccent(accent: AccentId | undefined): void {
+  if (typeof document === "undefined") return;
+  const meta = ACCENT_META[accent ?? "emerald"] ?? ACCENT_META.emerald;
+  document.documentElement.style.setProperty("--color-accent", meta.base);
+  document.documentElement.style.setProperty("--color-accent-strong", meta.strong);
+  document.documentElement.dataset.accent = accent ?? "emerald";
+}
+
+/** "Good morning" style greeting for the current local hour. */
+export function greetingForHour(hour: number): string {
+  if (hour < 5) return "Late night";
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
 
 export const PRIORITY_META: Record<
   Priority,
@@ -148,16 +185,19 @@ export const PROJECT_COLORS = [
 export interface ViewMeta {
   id: ViewId;
   label: string;
+  /** Compact label for the mobile bottom navigation. */
+  shortLabel: string;
   shortcut: string;
   hint: string;
 }
 
 export const VIEWS: ViewMeta[] = [
-  { id: "planner", label: "Planner", shortcut: "1", hint: "Timeline & backlog" },
-  { id: "tasks", label: "Tasks", shortcut: "2", hint: "Task engine & matrix" },
-  { id: "notes", label: "Notes", shortcut: "3", hint: "Knowledge vault" },
-  { id: "habits", label: "Habits", shortcut: "4", hint: "Streaks & heatmaps" },
-  { id: "analytics", label: "Analytics", shortcut: "5", hint: "Discipline & focus" },
+  { id: "today", label: "Today", shortLabel: "Today", shortcut: "1", hint: "Daily dashboard & top 3" },
+  { id: "planner", label: "Planner", shortLabel: "Planner", shortcut: "2", hint: "Timeline & backlog" },
+  { id: "tasks", label: "Tasks", shortLabel: "Tasks", shortcut: "3", hint: "Task engine, board & matrix" },
+  { id: "notes", label: "Notes", shortLabel: "Notes", shortcut: "4", hint: "Knowledge vault" },
+  { id: "habits", label: "Habits", shortLabel: "Habits", shortcut: "5", hint: "Streaks & heatmaps" },
+  { id: "analytics", label: "Analytics", shortLabel: "Stats", shortcut: "6", hint: "Discipline & focus" },
 ];
 
 export const DAY_NAMES_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

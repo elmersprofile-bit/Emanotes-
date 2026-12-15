@@ -77,8 +77,8 @@ export function ProjectPanel({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="content-anim fixed left-1/2 top-1/2 z-50 flex max-h-[86vh] w-[min(820px,94vw)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
-        <div className="shrink-0 border-b border-line px-5 pb-4 pt-5 pr-12">
+      <DialogContent className="content-anim fixed left-1/2 top-1/2 z-50 flex max-h-[92dvh] w-[min(820px,calc(100vw-1rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl sm:max-h-[86dvh] sm:w-[min(820px,94vw)]">
+        <div className="shrink-0 border-b border-line px-4 pb-4 pt-4 pr-12 sm:px-5 sm:pt-5">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <FolderKanban className="h-4 w-4 text-accent" />
             Projects
@@ -89,10 +89,10 @@ export function ProjectPanel({
           </DialogDescription>
         </div>
 
-        <div className="flex min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
           {/* Project list + add form */}
-          <div className="flex w-52 shrink-0 flex-col border-r border-line">
-            <div className="scroll-thin min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
+          <div className="flex w-full shrink-0 flex-col border-b border-line sm:w-52 sm:border-b-0 sm:border-r">
+            <div className="scroll-thin max-h-36 min-h-0 flex-1 space-y-1 overflow-y-auto p-2 sm:max-h-none">
               {projects.length === 0 ? (
                 <p className="p-2 text-xs text-muted">No projects yet.</p>
               ) : (
@@ -119,20 +119,32 @@ export function ProjectPanel({
             </div>
 
             <div className="shrink-0 space-y-2 border-t border-line p-3">
-              <input
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    void handleAdd();
-                  }
-                }}
-                placeholder="New project name"
-                aria-label="New project name"
-                className={inputClass}
-              />
-              <div className="flex flex-wrap gap-1">
+              <div className="flex items-center gap-2">
+                <input
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void handleAdd();
+                    }
+                  }}
+                  placeholder="New project name"
+                  aria-label="New project name"
+                  className={cn(inputClass, "min-w-0 flex-1")}
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleAdd()}
+                  disabled={!newName.trim()}
+                  aria-label="Add project"
+                  className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-black transition hover:bg-accent-strong disabled:opacity-50 sm:hidden"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5 sm:gap-1">
                 {PROJECT_COLORS.map((c) => (
                   <button
                     key={c}
@@ -140,7 +152,7 @@ export function ProjectPanel({
                     aria-label={`New project color ${c}`}
                     onClick={() => setNewColor(c)}
                     className={cn(
-                      "h-4 w-4 rounded-full transition",
+                      "h-6 w-6 rounded-full transition sm:h-4 sm:w-4",
                       newColor === c &&
                         "ring-2 ring-fg ring-offset-2 ring-offset-surface",
                     )}
@@ -152,7 +164,7 @@ export function ProjectPanel({
                 type="button"
                 onClick={() => void handleAdd()}
                 disabled={!newName.trim()}
-                className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-black transition hover:bg-accent-strong disabled:opacity-50"
+                className="hidden w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-black transition hover:bg-accent-strong disabled:opacity-50 sm:flex"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add project
@@ -161,7 +173,7 @@ export function ProjectPanel({
           </div>
 
           {/* Selected project editor */}
-          <div className="scroll-thin min-w-0 flex-1 overflow-y-auto p-5">
+          <div className="scroll-thin min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-5">
             {selected ? (
               <div key={selected.id} className="space-y-4">
                 <div className="flex items-start justify-between gap-3">
@@ -195,7 +207,7 @@ export function ProjectPanel({
                         void updateProject(selected.id, { color: c })
                       }
                       className={cn(
-                        "h-5 w-5 rounded-full transition",
+                        "h-6 w-6 rounded-full transition sm:h-5 sm:w-5",
                         selected.color === c &&
                           "ring-2 ring-fg ring-offset-2 ring-offset-surface",
                       )}
@@ -260,4 +272,4 @@ export function ProjectPanel({
 }
 
 const inputClass =
-  "w-full rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-sm text-fg placeholder:text-muted outline-none transition focus:border-accent/60";
+  "w-full rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-sm text-fg placeholder:text-muted outline-none transition focus:border-accent/60 sm:py-1.5";

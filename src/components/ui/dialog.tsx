@@ -39,7 +39,7 @@ export function DialogContent({
         {showClose ? (
           <DialogPrimitive.Close
             aria-label={closeLabel}
-            className="absolute right-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-lg text-muted transition hover:bg-surface-3 hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+            className="absolute right-2 top-2 z-10 grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-surface-3 hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 sm:right-3 sm:top-3" 
           >
             <X className="h-4 w-4" />
           </DialogPrimitive.Close>

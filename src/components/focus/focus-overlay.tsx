@@ -198,16 +198,19 @@ export function FocusOverlay() {
     >
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(52,211,153,0.1),transparent_55%)]" />
 
-      <header className="relative z-10 flex items-center justify-between gap-3 px-5 py-4 sm:px-10">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted">
-          <Zap className="h-4 w-4 text-accent" />
+      <header
+        className="relative z-10 flex items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-10 sm:py-4"
+        style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}
+      >
+        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted sm:text-xs sm:tracking-[0.2em]">
+          <Zap className="h-4 w-4 shrink-0 text-accent" />
           Focus Mode
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={handleMinimize}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface/60 px-3 py-1.5 text-xs font-medium text-muted transition hover:bg-surface-2 hover:text-fg"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface/60 px-3 text-xs font-medium text-muted transition hover:bg-surface-2 hover:text-fg"
           >
             <Minimize2 className="h-3.5 w-3.5" />
             Minimize
@@ -217,7 +220,7 @@ export function FocusOverlay() {
             onClick={() => {
               void handleStopAndExit();
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface/60 px-3 py-1.5 text-xs font-medium text-muted transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-300"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface/60 px-3 text-xs font-medium text-muted transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-300"
           >
             <X className="h-3.5 w-3.5" />
             Exit
@@ -225,9 +228,12 @@ export function FocusOverlay() {
         </div>
       </header>
 
-      <main className="scroll-thin relative z-10 mx-auto grid w-full max-w-6xl flex-1 gap-6 overflow-y-auto px-5 pb-10 pt-2 sm:px-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
+      <main
+        className="scroll-thin relative z-10 mx-auto grid w-full max-w-6xl flex-1 gap-4 overflow-y-auto px-4 pt-2 sm:gap-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10"
+        style={{ paddingBottom: "max(2.5rem, env(safe-area-inset-bottom))" }}
+      >
         {/* Active task + subtasks */}
-        <section className="flex flex-col gap-4 py-1">
+        <section className="order-2 flex flex-col gap-4 py-1 lg:order-1">
           <div className="flex flex-wrap items-center gap-2">
             <PriorityBadge priority={task.priority} />
             {task.tags.map((tag) => (
@@ -236,7 +242,7 @@ export function FocusOverlay() {
             <DeadlineBadge deadline={task.deadline} atRisk={isTaskAtRisk(task, now)} />
           </div>
 
-          <h1 className="text-balance text-3xl font-bold leading-tight text-fg sm:text-4xl">
+          <h1 className="text-balance text-2xl font-bold leading-tight text-fg sm:text-4xl">
             {task.title}
           </h1>
 
@@ -314,13 +320,13 @@ export function FocusOverlay() {
                 onChange={(event) => setSubtaskText(event.target.value)}
                 placeholder="Add a subtask…"
                 aria-label="New subtask"
-                className="w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg outline-none placeholder:text-muted focus:border-accent/60"
+                className="w-full rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-sm text-fg outline-none placeholder:text-muted focus:border-accent/60 sm:py-2"
               />
               <button
                 type="submit"
                 aria-label="Add subtask"
                 disabled={!subtaskText.trim()}
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line bg-surface-3 text-fg transition hover:bg-surface-3/70 disabled:opacity-40"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-line bg-surface-3 text-fg transition hover:bg-surface-3/70 disabled:opacity-40"
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -329,8 +335,8 @@ export function FocusOverlay() {
         </section>
 
         {/* Timer + scratchpad */}
-        <div className="flex flex-col gap-4">
-          <div className="rounded-3xl border border-line bg-surface/70 p-5 sm:p-6">
+        <div className="order-1 flex flex-col gap-4 lg:order-2">
+          <div className="rounded-3xl border border-line bg-surface/70 p-4 sm:p-6">
             {finished ? (
               <div className="flex flex-col items-center gap-3 py-6 text-center">
                 <span className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">
@@ -346,7 +352,7 @@ export function FocusOverlay() {
                     onClick={() => {
                       void handleComplete();
                     }}
-                    className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-accent-strong"
+                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-black transition hover:bg-accent-strong sm:h-10"
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     Complete task
@@ -354,7 +360,7 @@ export function FocusOverlay() {
                   <button
                     type="button"
                     onClick={handleRestart}
-                    className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface-2 px-4 py-2.5 text-sm font-medium text-fg transition hover:bg-surface-3"
+                    className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-surface-2 px-4 text-sm font-medium text-fg transition hover:bg-surface-3 sm:h-10"
                   >
                     <RotateCcw className="h-4 w-4" />
                     Restart
@@ -362,7 +368,7 @@ export function FocusOverlay() {
                   <button
                     type="button"
                     onClick={handleCloseFinished}
-                    className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface-2 px-4 py-2.5 text-sm font-medium text-muted transition hover:bg-surface-3 hover:text-fg"
+                    className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-surface-2 px-4 text-sm font-medium text-muted transition hover:bg-surface-3 hover:text-fg sm:h-10"
                   >
                     <X className="h-4 w-4" />
                     Close
@@ -376,7 +382,7 @@ export function FocusOverlay() {
                   {modeLabel}
                 </div>
 
-                <div className="relative mx-auto mt-3 flex h-64 w-64 items-center justify-center sm:h-72 sm:w-72">
+                <div className="relative mx-auto mt-3 flex h-56 w-56 items-center justify-center sm:h-72 sm:w-72">
                   <svg
                     viewBox="0 0 280 280"
                     className={cn("absolute inset-0 h-full w-full -rotate-90", ringTone)}
@@ -405,7 +411,7 @@ export function FocusOverlay() {
                   </svg>
                   <div className="relative z-10 flex flex-col items-center">
                     <div
-                      className="font-mono text-6xl font-semibold tabular-nums tracking-tight text-fg sm:text-7xl"
+                      className="font-mono text-5xl font-semibold tabular-nums tracking-tight text-fg sm:text-7xl"
                       aria-live="off"
                     >
                       {clockText}
@@ -427,7 +433,7 @@ export function FocusOverlay() {
                     <button
                       type="button"
                       onClick={timer.pause}
-                      className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-accent-strong"
+                      className="inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-black transition hover:bg-accent-strong sm:h-10"
                     >
                       <Pause className="h-4 w-4" />
                       Pause
@@ -436,7 +442,7 @@ export function FocusOverlay() {
                     <button
                       type="button"
                       onClick={timer.resume}
-                      className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-accent-strong"
+                      className="inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-black transition hover:bg-accent-strong sm:h-10"
                     >
                       <Play className="h-4 w-4" />
                       Resume
@@ -447,7 +453,7 @@ export function FocusOverlay() {
                     onClick={() => {
                       void handleStopAndExit();
                     }}
-                    className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface-2 px-4 py-2.5 text-sm font-medium text-fg transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-300"
+                    className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-surface-2 px-4 text-sm font-medium text-fg transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-300 sm:h-10"
                   >
                     <Square className="h-4 w-4" />
                     Stop &amp; exit
@@ -457,7 +463,7 @@ export function FocusOverlay() {
                     onClick={() => {
                       void handleComplete();
                     }}
-                    className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-sm font-medium text-emerald-300 transition hover:bg-emerald-500/20"
+                    className="inline-flex h-11 items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 text-sm font-medium text-emerald-300 transition hover:bg-emerald-500/20 sm:h-10"
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     Complete task
@@ -492,13 +498,13 @@ export function FocusOverlay() {
                 onChange={(event) => setScratchText(event.target.value)}
                 placeholder="Capture a distracting thought…"
                 aria-label="Scratchpad thought"
-                className="w-full flex-1 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg outline-none placeholder:text-muted focus:border-accent/60"
+                className="w-full flex-1 rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-sm text-fg outline-none placeholder:text-muted focus:border-accent/60 sm:py-2"
               />
               <button
                 type="submit"
                 aria-label="Add thought"
                 disabled={!scratchText.trim()}
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line bg-surface-3 text-fg transition hover:bg-surface-3/70 disabled:opacity-40"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-line bg-surface-3 text-fg transition hover:bg-surface-3/70 disabled:opacity-40"
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -523,7 +529,7 @@ export function FocusOverlay() {
                       title={item.triaged ? "Mark as parked" : "Mark as triaged"}
                       aria-label="Toggle triaged"
                       className={cn(
-                        "mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border transition",
+                        "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border transition",
                         item.triaged
                           ? "border-accent bg-accent/20 text-accent"
                           : "border-line-strong text-transparent hover:border-accent/60",
@@ -550,7 +556,7 @@ export function FocusOverlay() {
                         void deleteScratchpadItem(today, item.id);
                       }}
                       aria-label="Delete thought"
-                      className="shrink-0 rounded p-0.5 text-muted transition hover:text-red-400"
+                      className="grid h-7 w-7 shrink-0 place-items-center rounded text-muted transition hover:text-red-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

@@ -1,5 +1,11 @@
 import { formatTimeOfDay, toDateKey } from "./dates";
-import { findNextFreeSlot, getBlockingTasks, isTaskBlocked } from "./selectors";
+import {
+  findNextFreeSlot,
+  getBacklogTasks,
+  getBlockingTasks,
+  getPlannedMinutesOnDate,
+  isTaskBlocked,
+} from "./selectors";
 import { useAppStore } from "./store";
 import { useTimerStore } from "./timer-store";
 import type { TimerMode } from "./types";
@@ -57,4 +63,78 @@ export async function scheduleTaskAtNextSlot(taskId: string, date: string): Prom
     "success",
   );
   return true;
+}
+
+/**
+ * Fill the open gaps of a day with the highest-priority unblocked backlog tasks.
+ * Stops when the available waking hours are full or nothing fits anymore.
+ * Returns the number of scheduled tasks.
+ */
+export async function autoPlanDay(date: string): Promise<number> {
+  const ui = useUiStore.getState();
+  const first = useAppStore.getState();
+  const available = Math.max(0, first.settings.dayEndMinutes - first.settings.dayStartMinutes);
+  const now = new Date();
+  const nowMinutes = date === toDateKey(now) ? now.getHours() * 60 + now.getMinutes() : null;
+  const rank: Record<string, number> = { P1: 0, P2: 1, P3: 2, P4: 3 };
+  let scheduledCount = 0;
+
+  if (available <= 0) {
+    ui.showToast("Set your waking hours in Settings first.", "warn");
+    return 0;
+  }
+
+  for (let guard = 0; guard < 60; guard += 1) {
+    const app = useAppStore.getState();
+    const plannedMinutes = getPlannedMinutesOnDate(app.blocks, date);
+    if (plannedMinutes >= available) break;
+
+    const backlog = getBacklogTasks(app.tasks, app.blocks, date)
+      .filter((task) => !isTaskBlocked(task, app.tasks))
+      .sort((a, b) => {
+        const byPriority = (rank[a.priority] ?? 3) - (rank[b.priority] ?? 3);
+        if (byPriority !== 0) return byPriority;
+        const aDeadline = a.deadline ? new Date(a.deadline).getTime() : Number.MAX_SAFE_INTEGER;
+        const bDeadline = b.deadline ? new Date(b.deadline).getTime() : Number.MAX_SAFE_INTEGER;
+        if (aDeadline !== bDeadline) return aDeadline - bDeadline;
+        return a.order - b.order || a.createdAt.localeCompare(b.createdAt);
+      });
+    if (backlog.length === 0) break;
+
+    const remainingCapacity = available - plannedMinutes;
+    const nextTask = backlog.find((task) => task.estimateMinutes <= remainingCapacity);
+    if (!nextTask) break;
+
+    const slot = findNextFreeSlot(
+      app.blocks,
+      date,
+      nextTask.estimateMinutes,
+      app.settings,
+      nowMinutes,
+    );
+    if (slot === null) break;
+
+    await app.scheduleTask(nextTask.id, date, slot);
+    scheduledCount += 1;
+  }
+
+  if (scheduledCount === 0) {
+    const backlogLeft = getBacklogTasks(
+      useAppStore.getState().tasks,
+      useAppStore.getState().blocks,
+      date,
+    ).length;
+    ui.showToast(
+      backlogLeft === 0
+        ? "No open tasks in the backlog for this day."
+        : "Nothing else fits in the remaining waking hours.",
+      "warn",
+    );
+  } else {
+    ui.showToast(
+      `Auto-planned ${scheduledCount} task${scheduledCount === 1 ? "" : "s"} into free slots.`,
+      "success",
+    );
+  }
+  return scheduledCount;
 }

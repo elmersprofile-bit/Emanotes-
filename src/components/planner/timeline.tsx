@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
-import { CalendarClock, CheckCircle2, Play, X } from "lucide-react";
+import { CalendarClock, CheckCircle2, Clock3, GripVertical, Play, X } from "lucide-react";
 import { EnergyBadge } from "@/components/ui/badges";
 import { useNow } from "@/hooks/use-now";
 import { formatTimeOfDay, todayKey } from "@/lib/dates";
@@ -25,6 +25,7 @@ interface TimelineProps {
   tasks: Task[];
   blocks: TimeBlock[];
   settings: Settings;
+  className?: string;
 }
 
 function SlotRow({
@@ -65,11 +66,13 @@ function TimelineBlock({
   task,
   slot,
   cellHeight,
+  isCurrent,
 }: {
   block: TimeBlock;
   task: Task;
   slot: number;
   cellHeight: number;
+  isCurrent: boolean;
 }) {
   const openTask = useUiStore((s) => s.openTask);
   const unscheduleTask = useAppStore((s) => s.unscheduleTask);
@@ -148,7 +151,9 @@ function TimelineBlock({
           "group relative flex h-full w-full flex-col overflow-hidden rounded-lg border shadow-sm transition-colors",
           isDone
             ? "border-emerald-500/25 bg-emerald-500/5"
-            : "border-line-strong bg-surface-2 hover:border-accent/50",
+            : isCurrent
+              ? "border-accent/60 bg-accent/[0.08] shadow-[0_0_24px_-10px_var(--color-accent)]"
+              : "border-line-strong bg-surface-2 hover:border-accent/50",
           resizing && "ring-1 ring-accent/60",
         )}
       >
@@ -165,7 +170,7 @@ function TimelineBlock({
           {...listeners}
           role="button"
           tabIndex={0}
-          aria-label={`${task.title}. Drag to move the block. Press Enter to open the task.`}
+          aria-label={`${task.title}. Drag with a mouse to move the block. Press Enter to open the task.`}
           onClick={(e) => {
             if (e.defaultPrevented) return;
             openTask(task.id);
@@ -173,7 +178,7 @@ function TimelineBlock({
           onKeyDown={(e) => {
             if (e.key === "Enter") openTask(task.id);
           }}
-          className="flex h-full min-w-0 cursor-grab touch-none flex-col justify-center overflow-hidden py-0.5 pl-3.5 pr-10 active:cursor-grabbing"
+          className="flex h-full min-w-0 cursor-grab touch-pan-y flex-col justify-center overflow-hidden py-0.5 pl-3.5 pr-9 active:cursor-grabbing"
         >
           <div className="flex min-w-0 items-center gap-1.5">
             {isDone ? (
@@ -214,8 +219,8 @@ function TimelineBlock({
           </div>
         </div>
 
-        {/* Quick actions */}
-        <div className="absolute right-1 top-1 z-10 flex items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+        {/* Quick actions (hover pointer devices) */}
+        <div className="absolute right-1 top-1 z-10 hidden items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:flex">
           {!isDone ? (
             <button
               type="button"
@@ -244,6 +249,18 @@ function TimelineBlock({
           </button>
         </div>
 
+        {/* Touch drag handle: keeps block bodies free for scrolling the timeline. */}
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          title="Drag to move this block"
+          aria-label={`Move block for ${task.title}`}
+          className="absolute right-1 top-1 z-10 hidden h-7 w-7 cursor-grab touch-none place-items-center rounded bg-surface-3/80 text-muted transition hover:text-fg active:cursor-grabbing [@media(hover:none)]:grid"
+        >
+          <GripVertical className="h-4 w-4" />
+        </button>
+
         {/* Resize handle */}
         <button
           type="button"
@@ -251,12 +268,12 @@ function TimelineBlock({
           aria-label={`Resize block for ${task.title}`}
           onPointerDown={handleResizePointerDown}
           onClick={(e) => e.stopPropagation()}
-          className="absolute inset-x-0 bottom-0 flex h-2 cursor-ns-resize touch-none items-end justify-center focus:outline-none"
+          className="absolute inset-x-0 bottom-0 flex h-2 cursor-ns-resize touch-none items-end justify-center focus:outline-none [@media(hover:none)]:h-4"
         >
           <span
             className={cn(
-              "mb-px h-0.5 w-7 rounded-full transition-colors",
-              resizing ? "bg-accent" : "bg-transparent group-hover:bg-line-strong",
+              "mb-px h-1 w-8 rounded-full transition-colors sm:h-0.5 sm:w-7",
+              resizing ? "bg-accent" : "bg-line-strong/70 group-hover:bg-line-strong",
             )}
           />
         </button>
@@ -265,10 +282,10 @@ function TimelineBlock({
   );
 }
 
-export function Timeline({ date, tasks, blocks, settings }: TimelineProps) {
+export function Timeline({ date, tasks, blocks, settings, className }: TimelineProps) {
   const now = useNow(60000);
   const slot = settings.slotMinutes;
-  const cellHeight = slot === 15 ? 26 : 44;
+  const cellHeight = slot === 15 ? 30 : 44;
   const slotCount = 1440 / slot;
   const totalHeight = slotCount * cellHeight;
 
@@ -285,6 +302,15 @@ export function Timeline({ date, tasks, blocks, settings }: TimelineProps) {
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const nowTop = (nowMinutes / slot) * cellHeight;
 
+  const scrollToNow = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const current = new Date();
+    const minutes = current.getHours() * 60 + current.getMinutes();
+    const top = Math.max(0, (minutes / slot) * cellHeight - el.clientHeight / 3);
+    el.scrollTo({ top, behavior: "smooth" });
+  };
+
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -299,10 +325,15 @@ export function Timeline({ date, tasks, blocks, settings }: TimelineProps) {
   }, [date, slot, cellHeight]);
 
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg">
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-2.5">
+    <section
+      className={cn(
+        "min-h-0 min-w-0 flex-1 flex-col bg-transparent",
+        className ?? "flex",
+      )}
+    >
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line/70 px-3 py-2.5 sm:px-4">
         <div className="flex min-w-0 items-center gap-2 text-xs">
-          <CalendarClock className="h-3.5 w-3.5 shrink-0 text-muted" />
+          <CalendarClock className="h-3.5 w-3.5 shrink-0 text-accent" />
           <span className="shrink-0 font-semibold uppercase tracking-wider text-muted">
             Timeline
           </span>
@@ -310,10 +341,23 @@ export function Timeline({ date, tasks, blocks, settings }: TimelineProps) {
             Drag tasks onto a slot · drag blocks to move · resize from the bottom edge
           </span>
         </div>
-        <span className="shrink-0 text-[11px] tabular-nums text-muted">
-          {dayBlocks.length} block{dayBlocks.length === 1 ? "" : "s"} ·{" "}
-          {formatMinutes(planned)}
-        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          {isToday ? (
+            <button
+              type="button"
+              onClick={scrollToNow}
+              title="Scroll to the current time"
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-red-500/30 bg-red-500/10 px-2 text-[11px] font-medium text-red-300 transition hover:bg-red-500/15"
+            >
+              <Clock3 className="h-3 w-3" />
+              Now
+            </button>
+          ) : null}
+          <span className="text-[11px] tabular-nums text-muted">
+            {dayBlocks.length} block{dayBlocks.length === 1 ? "" : "s"} ·{" "}
+            {formatMinutes(planned)}
+          </span>
+        </div>
       </div>
 
       <div
@@ -354,6 +398,12 @@ export function Timeline({ date, tasks, blocks, settings }: TimelineProps) {
                   task={task}
                   slot={slot}
                   cellHeight={cellHeight}
+                  isCurrent={
+                    isToday &&
+                    task.status !== "done" &&
+                    block.startMinutes <= nowMinutes &&
+                    block.startMinutes + block.durationMinutes > nowMinutes
+                  }
                 />
               );
             })}

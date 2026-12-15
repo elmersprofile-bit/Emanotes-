@@ -55,14 +55,14 @@ export function EisenhowerMatrix({
                 {items.map((task) => (
                   <div
                     key={task.id}
-                    className="flex items-start gap-2 rounded-lg px-2 py-1.5 transition hover:bg-surface-2/70"
+                    className="flex items-start gap-2 rounded-lg px-2 py-2 transition hover:bg-surface-2/70 sm:py-1.5"
                   >
                     <button
                       type="button"
                       onClick={() => onToggle(task)}
                       aria-label={`Complete ${task.title}`}
                       title="Mark done"
-                      className="mt-0.5 h-4 w-4 shrink-0 rounded border border-line-strong transition hover:border-accent"
+                      className="mt-0.5 h-5 w-5 shrink-0 rounded border border-line-strong transition hover:border-accent sm:h-4 sm:w-4"
                     />
                     <button
                       type="button"

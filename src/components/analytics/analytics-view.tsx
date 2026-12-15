@@ -11,6 +11,7 @@ import {
   type PlannedActualDatum,
   type ScoreDatum,
 } from "@/components/analytics/charts";
+import { ConsistencyHeatmap } from "@/components/analytics/consistency-heatmap";
 import { useNow } from "@/hooks/use-now";
 import {
   computeDiscipline,
@@ -56,10 +57,12 @@ function StatCard({
   hint: string;
 }) {
   return (
-    <div className="rounded-xl border border-line bg-surface p-4">
-      <div className="flex items-center justify-between gap-2 text-xs font-medium uppercase tracking-wider text-muted">
+    <div className="card card-hover p-3 sm:p-4">
+      <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
         <span>{label}</span>
-        {icon}
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-surface-3 text-accent">
+          {icon}
+        </span>
       </div>
       <div className="mt-2 flex items-end gap-2">
         <span className="text-2xl font-bold leading-none tabular-nums">{value}</span>
@@ -80,12 +83,12 @@ function ChartCard({
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-3 rounded-xl border border-line bg-surface p-5">
+    <div className="min-w-0 space-y-3 rounded-xl border border-line bg-surface p-3 sm:p-5">
       <div>
         <h2 className="text-sm font-semibold">{title}</h2>
         <p className="mt-0.5 text-xs text-muted">{subtitle}</p>
       </div>
-      <div className="h-[220px] w-full">{children}</div>
+      <div className="h-[200px] w-full sm:h-[220px]">{children}</div>
     </div>
   );
 }
@@ -192,6 +195,20 @@ export function AnalyticsView() {
 
   const accuracy = useMemo(() => getAccuracyStats(tasks), [tasks]);
 
+  const consistencyBreakdowns = useMemo(
+    () =>
+      lastNDays(84, now).map((key) =>
+        computeDiscipline(key, {
+          tasks,
+          blocks,
+          habits,
+          habitChecks,
+          dailyLog: findDailyLog(dailyLogs, key),
+        }),
+      ),
+    [now, tasks, blocks, habits, habitChecks, dailyLogs],
+  );
+
   const recent = useMemo(
     () =>
       [...last7].reverse().map((key) => {
@@ -231,14 +248,21 @@ export function AnalyticsView() {
 
   return (
     <div className="h-full overflow-y-auto scroll-thin">
-      <div className="mx-auto max-w-6xl space-y-6 p-6">
+      <div className="mx-auto max-w-6xl space-y-5 p-4 sm:space-y-6 sm:p-6">
         {/* Header */}
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Discipline Analytics</h1>
-            <p className="mt-1 text-sm text-muted">
-              Focus streaks, planning accuracy and your daily discipline score.
-            </p>
+        <div className="fade-up flex flex-wrap items-end justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-accent/25 bg-accent/10 text-accent">
+              <Activity className="h-5 w-5" />
+            </span>
+            <div>
+              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+                Discipline Analytics
+              </h1>
+              <p className="mt-1 text-sm text-muted">
+                Focus streaks, planning accuracy and your daily discipline score.
+              </p>
+            </div>
           </div>
           <div
             className="inline-flex rounded-lg border border-line bg-surface p-1"
@@ -252,7 +276,7 @@ export function AnalyticsView() {
                 aria-pressed={range === option.value}
                 onClick={() => setRange(option.value)}
                 className={cn(
-                  "rounded-md px-3 py-1 text-xs font-medium transition",
+                  "h-9 rounded-md px-3 text-xs font-medium transition sm:h-7 sm:py-1",
                   range === option.value
                     ? "bg-surface-3 text-fg"
                     : "text-muted hover:text-fg",
@@ -272,10 +296,10 @@ export function AnalyticsView() {
         ) : null}
 
         {/* Top cards */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
           <div
             className={cn(
-              "rounded-xl border p-4",
+              "col-span-2 rounded-xl border p-3 sm:col-span-1 sm:p-4",
               todayBreakdown.hasData
                 ? `${tone.bg} ${tone.ring}`
                 : "border-line bg-surface",
@@ -342,7 +366,7 @@ export function AnalyticsView() {
         </div>
 
         {/* Breakdown */}
-        <div className="rounded-xl border border-line bg-surface p-5">
+        <div className="rounded-xl border border-line bg-surface p-3 sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-sm font-semibold">Today&apos;s discipline breakdown</h2>
             <span className="text-xs text-muted">
@@ -391,6 +415,19 @@ export function AnalyticsView() {
           )}
         </div>
 
+        {/* Consistency heatmap */}
+        <div className="card p-3 sm:p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-sm font-semibold">Discipline consistency</h2>
+            <span className="text-xs text-muted">
+              Last 12 weeks · darker cells mean a stronger day
+            </span>
+          </div>
+          <div className="mt-4">
+            <ConsistencyHeatmap breakdowns={consistencyBreakdowns} today={today} />
+          </div>
+        </div>
+
         {/* Charts */}
         <ChartCard
           title="Focus minutes per day"
@@ -415,7 +452,7 @@ export function AnalyticsView() {
         </div>
 
         {/* Recent days table */}
-        <div className="rounded-xl border border-line bg-surface p-5">
+        <div className="rounded-xl border border-line bg-surface p-3 sm:p-5">
           <h2 className="text-sm font-semibold">Daily discipline · last 7 days</h2>
           <div className="mt-3 overflow-x-auto scroll-thin">
             <div className="min-w-[480px]">

@@ -57,7 +57,7 @@ export function TaskDrawer() {
         if (!next) closeTask();
       }}
     >
-      <DialogContent className="drawer-anim fixed right-0 top-0 z-50 flex h-full w-full max-w-[600px] flex-col border-l border-line bg-surface shadow-2xl">
+      <DialogContent className="drawer-anim fixed right-0 top-0 z-50 flex h-dvh w-full max-w-[600px] flex-col border-l border-line bg-surface shadow-2xl">
         <DialogTitle className="sr-only">Task details</DialogTitle>
         <TaskDrawerBody key={task.id} task={task} />
       </DialogContent>
@@ -180,13 +180,16 @@ function TaskDrawerBody({ task }: { task: Task }) {
   return (
     <>
       {/* Header */}
-      <header className="shrink-0 space-y-3 border-b border-line p-5 pr-14">
+      <header
+        className="shrink-0 space-y-3 border-b border-line p-4 pr-12 sm:p-5 sm:pr-14"
+        style={{ paddingTop: "max(1rem, env(safe-area-inset-top))" }}
+      >
         <input
           value={task.title}
           onChange={(e) => void updateTask(task.id, { title: e.target.value })}
           placeholder="Untitled task"
           aria-label="Task title"
-          className="w-full bg-transparent text-lg font-semibold text-fg outline-none placeholder:text-muted"
+          className="w-full bg-transparent text-base font-semibold text-fg outline-none placeholder:text-muted sm:text-lg"
         />
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
           <span
@@ -242,7 +245,7 @@ function TaskDrawerBody({ task }: { task: Task }) {
       </header>
 
       {/* Scrollable body */}
-      <div className="scroll-thin min-h-0 flex-1 space-y-6 overflow-y-auto p-5">
+      <div className="scroll-thin min-h-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-5">
         <Section title="Attributes">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Priority">
@@ -630,16 +633,19 @@ function TaskDrawerBody({ task }: { task: Task }) {
       </div>
 
       {/* Footer */}
-      <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-line p-4">
-        <div className="min-w-0 text-[11px] leading-4 text-muted">
+      <footer
+        className="flex shrink-0 items-center justify-between gap-3 border-t border-line p-3 sm:p-4"
+        style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+      >
+        <div className="hidden min-w-0 text-[11px] leading-4 text-muted sm:block">
           <p>Created {formatDateTime(task.createdAt)}</p>
           <p>Updated {formatDateTime(task.updatedAt)}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:flex-none">
           <button
             type="button"
             onClick={() => void handleDelete()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-300 transition hover:bg-red-500/20"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-3 text-xs font-medium text-red-300 transition hover:bg-red-500/20 sm:h-9 sm:py-2"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Delete
@@ -648,7 +654,7 @@ function TaskDrawerBody({ task }: { task: Task }) {
             type="button"
             onClick={() => void handleToggle()}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition",
+              "inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition sm:h-9 sm:py-2",
               done
                 ? "border border-line bg-surface-2 text-fg hover:border-line-strong"
                 : blocked
@@ -701,10 +707,10 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const inputClass =
-  "w-full rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-sm text-fg placeholder:text-muted outline-none transition focus:border-accent/60";
+  "w-full rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-sm text-fg placeholder:text-muted outline-none transition focus:border-accent/60 sm:py-1.5";
 const iconBtn =
-  "grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line bg-surface-2 text-muted transition hover:border-line-strong hover:text-fg";
+  "grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line bg-surface-2 text-muted transition hover:border-line-strong hover:text-fg sm:h-8 sm:w-8";
 const secondaryBtn =
-  "inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11px] font-medium text-fg transition hover:border-accent/50";
+  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-[11px] font-medium text-fg transition hover:border-accent/50 sm:h-8 sm:px-2.5";
 const focusBtn =
-  "inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-xs font-medium text-fg transition hover:border-accent/50 hover:text-accent disabled:opacity-40";
+  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 text-xs font-medium text-fg transition hover:border-accent/50 hover:text-accent disabled:opacity-40 sm:h-8 sm:px-2.5";

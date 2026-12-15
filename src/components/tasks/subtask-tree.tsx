@@ -94,7 +94,7 @@ function SubtaskNode({
           onClick={() => void useAppStore.getState().toggleSubtask(taskId, node.id)}
           aria-label={node.done ? "Mark subtask not done" : "Mark subtask done"}
           className={cn(
-            "mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded border transition",
+            "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded border transition sm:h-4 sm:w-4",
             node.done
               ? "border-accent bg-accent text-black"
               : "border-line-strong hover:border-accent",
@@ -110,13 +110,13 @@ function SubtaskNode({
         >
           {node.title}
         </span>
-        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition focus-within:opacity-100 group-hover:opacity-100">
+        <div className="touch-reveal flex shrink-0 items-center gap-0.5 opacity-0 transition focus-within:opacity-100 group-hover:opacity-100">
           <button
             type="button"
             aria-label="Add nested subtask"
             title="Add nested subtask"
             onClick={() => setAddingChild((v) => !v)}
-            className="grid h-6 w-6 place-items-center rounded text-muted transition hover:bg-surface-3 hover:text-fg"
+            className="grid h-8 w-8 place-items-center rounded text-muted transition hover:bg-surface-3 hover:text-fg sm:h-6 sm:w-6"
           >
             <Plus className="h-3.5 w-3.5" />
           </button>
@@ -125,7 +125,7 @@ function SubtaskNode({
             aria-label="Delete subtask"
             title="Delete subtask"
             onClick={() => void useAppStore.getState().deleteSubtask(taskId, node.id)}
-            className="grid h-6 w-6 place-items-center rounded text-muted transition hover:bg-red-500/10 hover:text-red-300"
+            className="grid h-8 w-8 place-items-center rounded text-muted transition hover:bg-red-500/10 hover:text-red-300 sm:h-6 sm:w-6"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -218,13 +218,13 @@ export function SubtaskTree({ taskId, subtasks }: { taskId: string; subtasks: Su
           }}
           placeholder="Add a subtask and press Enter…"
           aria-label="Add a subtask"
-          className="min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-xs text-fg placeholder:text-muted outline-none focus:border-accent/60"
+          className="min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-xs text-fg placeholder:text-muted outline-none focus:border-accent/60 sm:py-1.5"
         />
         <button
           type="button"
           onClick={() => void submitRoot()}
           disabled={!rootTitle.trim()}
-          className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-[11px] text-fg transition hover:border-accent/50 disabled:opacity-50"
+          className="inline-flex h-10 items-center gap-1 rounded-lg border border-line bg-surface-2 px-2.5 text-[11px] text-fg transition hover:border-accent/50 disabled:opacity-50 sm:h-8 sm:py-1.5"
         >
           <Plus className="h-3.5 w-3.5" />
           Add

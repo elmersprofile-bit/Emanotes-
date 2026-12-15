@@ -76,6 +76,11 @@ export interface AppState {
   updateSettings: (patch: Partial<Settings>) => Promise<void>;
 
   recordFocusSession: (session: FocusSession, minutes: number) => Promise<void>;
+
+  /** Serialize all local data as a JSON backup string. */
+  exportData: () => string;
+  /** Replace all local data with a backup JSON string. */
+  importData: (json: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
 function nowIso(): string {
@@ -748,5 +753,122 @@ export const useAppStore = create<AppState>()((set, get) => ({
     });
     await db.sessions.put(session);
     if (updatedTask) await db.tasks.put(updatedTask);
+  },
+
+  // --------------------------------------------------------------- Backup
+  exportData: () => {
+    const state = get();
+    return JSON.stringify(
+      {
+        app: "emanotes",
+        version: 1,
+        exportedAt: nowIso(),
+        data: {
+          tasks: state.tasks,
+          blocks: state.blocks,
+          sessions: state.sessions,
+          habits: state.habits,
+          habitChecks: state.habitChecks,
+          dailyLogs: state.dailyLogs,
+          notes: state.notes,
+          projects: state.projects,
+          settings: state.settings,
+        },
+      },
+      null,
+      2,
+    );
+  },
+
+  importData: async (json) => {
+    try {
+      const parsed = JSON.parse(json) as {
+        app?: unknown;
+        data?: Record<string, unknown> | null;
+      };
+      if (
+        !parsed ||
+        typeof parsed !== "object" ||
+        parsed.app !== "emanotes" ||
+        !parsed.data ||
+        typeof parsed.data !== "object"
+      ) {
+        return { ok: false, error: "This file is not an Emanotes backup." };
+      }
+      const d = parsed.data;
+      const list = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
+      const tasks = list<Task>(d.tasks);
+      const blocks = list<TimeBlock>(d.blocks);
+      const sessions = list<FocusSession>(d.sessions);
+      const habits = list<Habit>(d.habits);
+      const habitChecks = list<HabitCheck>(d.habitChecks);
+      const dailyLogs = list<DailyLog>(d.dailyLogs);
+      const notes = list<Note>(d.notes);
+      const projects = list<Project>(d.projects);
+      const storedSettings =
+        d.settings && typeof d.settings === "object"
+          ? (d.settings as Partial<Settings>)
+          : {};
+      const settings: Settings = { ...DEFAULT_SETTINGS, ...storedSettings };
+      if (settings.slotMinutes !== 15 && settings.slotMinutes !== 30) {
+        settings.slotMinutes = DEFAULT_SETTINGS.slotMinutes;
+      }
+
+      const db = getDB();
+      await db.transaction(
+        "rw",
+        [
+          db.tasks,
+          db.blocks,
+          db.sessions,
+          db.habits,
+          db.habitChecks,
+          db.dailyLogs,
+          db.notes,
+          db.projects,
+          db.settings,
+        ],
+        async () => {
+          await Promise.all([
+            db.tasks.clear(),
+            db.blocks.clear(),
+            db.sessions.clear(),
+            db.habits.clear(),
+            db.habitChecks.clear(),
+            db.dailyLogs.clear(),
+            db.notes.clear(),
+            db.projects.clear(),
+            db.settings.clear(),
+          ]);
+          await db.tasks.bulkPut(tasks);
+          await db.blocks.bulkPut(blocks);
+          await db.sessions.bulkPut(sessions);
+          await db.habits.bulkPut(habits);
+          await db.habitChecks.bulkPut(habitChecks);
+          await db.dailyLogs.bulkPut(dailyLogs);
+          await db.notes.bulkPut(notes);
+          await db.projects.bulkPut(projects);
+          await db.settings.put({ key: "app", value: settings });
+        },
+      );
+
+      set({
+        tasks,
+        blocks,
+        sessions,
+        habits,
+        habitChecks,
+        dailyLogs,
+        notes,
+        projects,
+        settings,
+      });
+      return { ok: true };
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : "Could not read the backup file.",
+      };
+    }
   },
 }));

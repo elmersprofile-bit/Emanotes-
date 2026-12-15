@@ -1,0 +1,54 @@
+# Emanotes
+
+Emanotes is a local-first workspace for discipline, tasks, time-blocking, and knowledge management. It combines a daily dashboard, a task engine, a time-blocking planner, a focus timer, rituals, habits, linked notes, and analytics in one app.
+
+All project documents live in `mds/`: [README](README.md), [SPEC](SPEC.md), and [devlog](devlog.md).
+
+## Features
+
+- **Today dashboard**: greeting, quick capture, discipline ring, top 3 non-negotiables, today's schedule, habits, suggested focus task, deadlines, and a journal shortcut.
+- **Task engine**: subtasks, dependencies, recurrence, tags, energy, and Eisenhower matrix.
+- **Kanban board**: drag tasks between `To do`, `In progress`, and `Done`; dependencies are checked before completion.
+- **Quick add parsing**: natural-language input such as `Write report !p1 #work 90m due tomorrow 5pm ~deep`, with a live preview.
+- **Planner**: backlog and daily timeline with drag-to-schedule, resize, capacity meter, deadline badges, week day strip, jump-to-now, and one-click **Auto-plan day**.
+- **Focus timer**: countdown, Pomodoro, and Flowtime modes with overlay, HUD, scratchpad, and variance logging.
+- **Rituals**: morning and evening planning wizards.
+- **Habits**: daily tracking, streaks, heatmaps, weekly stats, and a last-7-days quick check row.
+- **Discipline score**: daily score built from tasks, time blocks, habits, and deadlines, plus a 12-week consistency heatmap.
+- **Notes**: rich-text editor with `[[` wiki-links, backlinks, word count, and auto daily journal.
+- **Command palette**: search tasks, notes, and projects; create tasks; run commands; and jump to views.
+- **Themes**: OLED dark design with five accent themes (Emerald, Sky, Violet, Amber, Rose).
+- **Backup**: export and import all local data as a JSON file from Settings.
+- **Keyboard shortcuts**: `N` new task, `Space` toggle timer, `S` schedule, `T` today, `1`–`6` switch views, `?` shortcuts sheet. Press `?` in the app for the full list.
+- **Local-first storage**: all data stays in the browser using IndexedDB (Dexie). No backend or account is needed.
+
+## Tech stack
+
+- Next.js (App Router, static export) + TypeScript
+- Tailwind CSS + Radix UI
+- Zustand + Dexie (IndexedDB)
+- `@dnd-kit/core` for drag and drop
+- Tiptap for the editor
+- Recharts for charts
+- Optional Weglot language switcher and Superlog instrumentation
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000.
+
+## Build
+
+```bash
+npm run build
+```
+
+The static site is written to `out/`.
+
+## Status
+
+The live app is hosted at https://emanotes-wsme1b.freebuff.site.

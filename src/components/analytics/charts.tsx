@@ -66,7 +66,7 @@ export function FocusMinutesChart({ data }: { data: FocusDatum[] }) {
           labelStyle={TOOLTIP_LABEL_STYLE}
           cursor={{ fill: "rgba(255,255,255,0.04)" }}
         />
-        <Bar dataKey="focus" name="Focus minutes" fill="#34d399" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="focus" name="Focus minutes" fill="var(--color-accent)" radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -100,7 +100,7 @@ export function PlannedVsActualChart({ data }: { data: PlannedActualDatum[] }) {
         />
         <Legend wrapperStyle={{ fontSize: 12 }} />
         <Bar dataKey="planned" name="Planned" fill="#60a5fa" radius={[4, 4, 0, 0]} />
-        <Bar dataKey="actual" name="Actual" fill="#34d399" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="actual" name="Actual" fill="var(--color-accent)" radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -135,7 +135,7 @@ export function DisciplineTrendChart({ data }: { data: ScoreDatum[] }) {
           type="monotone"
           dataKey="score"
           name="Discipline score"
-          stroke="#a78bfa"
+          stroke="var(--color-accent)"
           strokeWidth={2}
           dot={false}
           activeDot={{ r: 3 }}

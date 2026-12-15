@@ -6,7 +6,8 @@ export type Priority = "P1" | "P2" | "P3" | "P4";
 export type EnergyLevel = "deep" | "medium" | "low";
 export type TaskStatus = "todo" | "in_progress" | "done";
 export type TimerMode = "countdown" | "pomodoro" | "stopwatch";
-export type ViewId = "planner" | "tasks" | "notes" | "habits" | "analytics";
+export type ViewId = "today" | "planner" | "tasks" | "notes" | "habits" | "analytics";
+export type AccentId = "emerald" | "sky" | "violet" | "amber" | "rose";
 export type WikiKind = "note" | "task" | "project";
 export type QuadrantId = "q1" | "q2" | "q3" | "q4";
 
@@ -159,6 +160,8 @@ export interface Settings {
   slotMinutes: 15 | 30;
   pomodoroWorkMinutes: number;
   pomodoroBreakMinutes: number;
+  /** Accent color theme for the interface. */
+  accent: AccentId;
 }
 
 export interface WikiTarget {

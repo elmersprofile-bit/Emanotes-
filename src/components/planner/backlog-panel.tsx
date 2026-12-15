@@ -9,6 +9,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   CalendarClock,
+  CalendarPlus,
   Check,
   GripVertical,
   Inbox,
@@ -20,7 +21,7 @@ import {
 import { DeadlineBadge } from "@/components/ui/deadline-badge";
 import { EnergyBadge, PriorityBadge, TagChip } from "@/components/ui/badges";
 import { formatDayLabel } from "@/lib/dates";
-import { startFocus } from "@/lib/focus-actions";
+import { scheduleTaskAtNextSlot, startFocus } from "@/lib/focus-actions";
 import {
   getBlockingTasks,
   isTaskAtRisk,
@@ -40,6 +41,8 @@ interface BacklogPanelProps {
   blocks: TimeBlock[];
   now: Date;
   topThreeIds: string[];
+  className?: string;
+  onScheduled?: () => void;
 }
 
 function BacklogCard({
@@ -49,6 +52,7 @@ function BacklogCard({
   date,
   now,
   pinned,
+  onScheduled,
 }: {
   task: Task;
   allTasks: Task[];
@@ -56,6 +60,7 @@ function BacklogCard({
   date: string;
   now: Date;
   pinned: boolean;
+  onScheduled?: () => void;
 }) {
   const openTask = useUiStore((s) => s.openTask);
   const showToast = useUiStore((s) => s.showToast);
@@ -122,7 +127,7 @@ function BacklogCard({
           {...listeners}
           aria-label={`Drag ${task.title} to reorder or schedule`}
           title="Drag to reorder or drop on the timeline"
-          className="mt-0.5 grid h-6 w-5 shrink-0 cursor-grab touch-none place-items-center rounded text-muted/70 transition hover:bg-surface-3 hover:text-fg active:cursor-grabbing"
+          className="mt-0.5 grid h-9 w-7 shrink-0 cursor-grab touch-none place-items-center rounded text-muted/70 transition hover:bg-surface-3 hover:text-fg active:cursor-grabbing sm:h-6 sm:w-5"
         >
           <GripVertical className="h-4 w-4" />
         </button>
@@ -136,7 +141,7 @@ function BacklogCard({
             void handleToggle();
           }}
           className={cn(
-            "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border transition",
+            "mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md border transition sm:h-5 sm:w-5",
             task.status === "in_progress"
               ? "border-amber-400/60 bg-amber-400/10"
               : "border-line-strong bg-surface-2 hover:border-accent/70 hover:bg-accent/10",
@@ -209,18 +214,34 @@ function BacklogCard({
           ) : null}
         </div>
 
-        <button
-          type="button"
-          aria-label={`Start focus on ${task.title}`}
-          title="Start focus"
-          onClick={(e) => {
-            e.stopPropagation();
-            startFocus(task.id);
-          }}
-          className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted transition hover:bg-accent/15 hover:text-accent"
-        >
-          <Play className="h-3.5 w-3.5" fill="currentColor" />
-        </button>
+        <div className="flex shrink-0 items-center gap-0.5">
+          <button
+            type="button"
+            aria-label={`Schedule ${task.title} at the next free slot`}
+            title="Schedule at the next free slot"
+            onClick={(e) => {
+              e.stopPropagation();
+              void scheduleTaskAtNextSlot(task.id, date).then((ok) => {
+                if (ok) onScheduled?.();
+              });
+            }}
+            className="grid h-9 w-9 place-items-center rounded-md text-muted transition hover:bg-accent/15 hover:text-accent sm:h-8 sm:w-8"
+          >
+            <CalendarPlus className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            aria-label={`Start focus on ${task.title}`}
+            title="Start focus"
+            onClick={(e) => {
+              e.stopPropagation();
+              startFocus(task.id);
+            }}
+            className="grid h-9 w-9 place-items-center rounded-md text-muted transition hover:bg-accent/15 hover:text-accent sm:h-8 sm:w-8"
+          >
+            <Play className="h-3.5 w-3.5" fill="currentColor" />
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -234,12 +255,19 @@ export function BacklogPanel({
   blocks,
   now,
   topThreeIds,
+  className,
+  onScheduled,
 }: BacklogPanelProps) {
   const openTask = useUiStore((s) => s.openTask);
   const pinnedSet = new Set(topThreeIds);
 
   return (
-    <aside className="flex min-h-0 w-[320px] shrink-0 flex-col border-r border-line bg-surface/50 xl:w-[360px]">
+    <aside
+      className={cn(
+        "min-h-0 w-full shrink-0 flex-col border-r border-line bg-surface/50 md:w-[300px] xl:w-[360px]",
+        className ?? "flex",
+      )}
+    >
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
         {/* Backlog */}
         <section>
@@ -256,14 +284,13 @@ export function BacklogPanel({
           <div className="px-3 py-2.5">
             {backlog.length === 0 ? (
               <p className="rounded-xl border border-dashed border-line px-3 py-5 text-center text-xs leading-relaxed text-muted">
-                Backlog is clear — drag work here or create a task.
-                <br />
-                <span className="text-muted/70">Press N to quick-capture a task.</span>
+                Backlog is clear — drag work here or create a task with New task.
               </p>
             ) : (
               <>
                 <p className="mb-2 px-1 text-[11px] leading-snug text-muted/80">
-                  Drag a task onto the timeline, or drag the handle to reorder.
+                  Drag a task onto the timeline. On touch screens, tap the calendar
+                  icon to schedule it in the next free slot.
                 </p>
                 <SortableContext
                   items={backlog.map((t) => t.id)}
@@ -279,6 +306,7 @@ export function BacklogPanel({
                           date={date}
                           now={now}
                           pinned={pinnedSet.has(task.id)}
+                          onScheduled={onScheduled}
                         />
                       </li>
                     ))}

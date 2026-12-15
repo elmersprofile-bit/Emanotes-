@@ -86,8 +86,8 @@ export function EveningWizard() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="content-anim fixed left-1/2 top-1/2 z-50 flex max-h-[88vh] w-[min(760px,94vw)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line-strong bg-surface shadow-2xl shadow-black/60">
-        <div className="border-b border-line px-6 pb-4 pt-5 pr-14">
+      <DialogContent className="content-anim fixed left-1/2 top-1/2 z-50 flex max-h-[92dvh] w-[min(760px,calc(100vw-1rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line-strong bg-surface shadow-2xl shadow-black/60 sm:max-h-[88vh] sm:w-[min(760px,94vw)]">
+        <div className="border-b border-line px-4 pb-4 pt-4 pr-12 sm:px-6 sm:pt-5 sm:pr-14">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300">
             <Moon className="h-4 w-4" />
             Evening Ritual
@@ -105,7 +105,7 @@ export function EveningWizard() {
           ) : null}
         </div>
 
-        <div className="scroll-thin flex-1 space-y-5 overflow-y-auto px-6 py-5">
+        <div className="scroll-thin flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <section>
               <h3 className="flex items-center gap-2 text-sm font-semibold text-emerald-300">
@@ -187,7 +187,7 @@ export function EveningWizard() {
                 value={hours}
                 onChange={(event) => setHours(event.target.value)}
                 placeholder="e.g. 6.5"
-                className="w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg outline-none placeholder:text-muted focus:border-accent/60 focus:ring-2 focus:ring-accent/20"
+                className="w-full rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-sm text-fg outline-none placeholder:text-muted focus:border-accent/60 focus:ring-2 focus:ring-accent/20 sm:py-2"
               />
             </label>
 
@@ -199,7 +199,7 @@ export function EveningWizard() {
                 value={reflection}
                 onChange={(event) => setReflection(event.target.value)}
                 placeholder="What went well? What derailed you? One thing to do better tomorrow…"
-                className="min-h-28 w-full resize-y rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg outline-none placeholder:text-muted focus:border-accent/60 focus:ring-2 focus:ring-accent/20"
+                className="min-h-28 w-full resize-y rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-sm text-fg outline-none placeholder:text-muted focus:border-accent/60 focus:ring-2 focus:ring-accent/20 sm:py-2"
               />
               {reflectionTooShort ? (
                 <span className="text-[11px] text-muted">
@@ -210,15 +210,18 @@ export function EveningWizard() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-4">
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-6 sm:py-4"
+          style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+        >
           <p className="text-xs text-muted">
             Closing the day records completed vs missed tasks for your discipline score.
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none">
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-lg border border-line px-3 py-2 text-sm text-muted transition hover:bg-surface-2 hover:text-fg"
+              className="h-10 rounded-lg border border-line px-3 text-sm text-muted transition hover:bg-surface-2 hover:text-fg sm:h-9"
             >
               Cancel
             </button>
@@ -228,7 +231,7 @@ export function EveningWizard() {
               onClick={() => {
                 void handleCloseDay();
               }}
-              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-black transition hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-black transition hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-40 sm:h-9"
             >
               <Moon className="h-4 w-4" />
               Close the day

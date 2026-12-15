@@ -214,7 +214,7 @@ The Planner had a flat backlog list and a timeline. It did not show projects or 
 - The left panel is now a tabbed navigator: **Tree** (all open tasks), **Backlog** (open tasks not planned for this day), and **Due** (overdue and upcoming deadlines), each with a count.
 - **Tree**: group rows for each project (with its color dot) plus a "No project" group. Tasks nest under their group and subtasks nest without limit under their tasks. Each row shows a priority dot, completion check, subtask progress, and a time chip when scheduled for the day (or a day chip when scheduled elsewhere).
 - Quick add form at the top of the tree parses natural-language input (`!p1`, `#tag`, `45m`, `due …`, `~deep`) and adds the task to "No project".
-- **Edit in place**: choose "Edit title" from the three-dot menu, double-click a title, or press F2. Enter or blur saves, Escape cancels. Titles can wrap to two lines.
+- **Edit in place**: choose "Edit title" from the three-dot menu, or press F2 when a tree row has focus. Enter or blur saves, Escape cancels. Titles can wrap to two lines.
 - **Three-dot menus**: task menu has Edit title, Open details, Add subtask, Start focus, Schedule at next slot / Move to this day / Unschedule, Mark complete, and Delete task. Subtask menu has Edit title, Mark done / not done, Add nested subtask, Open parent task, and Delete subtask. Project menu has New task in project and Collapse/Expand project. Inline add-subtask input supports Enter to add and Escape to cancel.
 - Clicking a task or subtask opens the task drawer; the check buttons complete the task or subtask (with the dependency guard and a toast when blocked).
 - **Keyboard tree**: one tab stop enters the tree, then Up/Down, Home/End move between visible rows, Left/Right collapse and expand, Enter/Space opens or toggles, and F2 edits.
@@ -253,4 +253,41 @@ The Planner had a flat backlog list and a timeline. It did not show projects or 
   - Phone (390×844): no horizontal page or sidebar overflow; tree, quick add and all three inner tabs fit.
   - No page errors in the checked flows.
 - Not checked: real finger drag and drop on iPad or phone hardware; the pointer-only block menu on touch devices (tree menus and the task drawer cover touch editing); dragging a task from the tree onto an open backlog card to reorder (same handler as backlog cards, not exercised by mouse).
+
+## 2026-12-15 — Planner flow view (flowchart)
+
+### Why
+
+The Planner tree was a list. The goal was a flowchart-like map: nodes and connecting lines that show how the day's plan branches from projects into tasks and subtasks, where each node is editable, movable, and has its own actions.
+
+### What changed
+
+- **New Flow pane**: the Planner now has three tabs under the header at every screen size: **Plan** (sidebar with Tree, Backlog, Due plus the timeline side by side on wide screens), **Timeline** (timeline only), and **Flow** (full-width flowchart canvas). On small screens Plan shows the sidebar, Timeline the timeline, and Flow the canvas.
+- **Flowchart layout**: a root card ("Today's plan" with the open and scheduled counts, or "Plan · date" for other days) branches left to right into project groups (one card per project, plus "No project") and then into task cards and nested subtask cards. Columns step right by level and parents are centered on their children. Curved connectors with arrowheads join parent and child.
+- **Node cards**: group cards show the project color, name, open task count, and menu. Task cards show the priority bar, completion check, two-line title, estimate, schedule chip (time on this day, or day label when scheduled elsewhere), subtask progress, and menu. Subtask cards show the check, title, and menu. Cards with children have a small collapse/expand button on their right edge that hides or shows the whole branch.
+- **Editing and actions**: every group, task, and subtask has the same three-dot menu actions as the tree: Edit title (inline input in the card), Open details, Add subtask (creates a card and opens an inline title input; Escape or empty title removes the new subtask), Start focus, Schedule at next slot / Move to this day / Unschedule, Mark complete, Delete. Group menu has New task in project (creates a card and opens an inline title input) and Collapse/Expand branch. Cards are keyboard focusable: Enter/Space opens, F2 edits.
+- **Canvas interaction**: drag any card to move it; positions are stored as offsets in localStorage (`emanotes-flow-offsets-v1`) so the arrangement survives reloads. Drag empty canvas space to pan. Toolbar has quick add (natural-language parsing), Fit, zoom out/in with a percentage, and Reset layout (clears saved offsets). The first open auto-fits the chart but keeps at least 62% zoom so node text stays readable; the Fit button can zoom out further.
+- **Node editing corrections**: the tree rows no longer have a double-click handler (a single click already opens the task panel, so double-click could not work). Inline edit in the tree is through the three-dot menu or F2 on a focused row.
+- **Mobile**: cards and the canvas use touch-safe pointer handling; drag a card to move it or drag empty space to pan; the toolbar wraps to fit phones.
+
+### Docs
+
+- README feature list updated for the Flow pane, planner panes, and flowchart features.
+
+### Verification
+
+- `npx tsc --noEmit --incremental false` passes.
+- `npm run build` passes.
+- Preview browser checks at 1180×820, 820×1180 and 390×844:
+  - Header tabs showed Plan, Timeline and Flow. Flow showed 13 cards and 12 connectors, root card "Today's plan / 8 open · 0 scheduled", auto-fit at 62%, quick add, Fit, zoom and Reset layout controls.
+  - Task menu listed Edit title, Open details, Add subtask, Start focus, Schedule at next slot, Mark complete and Delete task. Add subtask created a new card in edit mode; typing a title and pressing Enter saved "Collect copy from team".
+  - Edit title renamed "Plan weekly review" to "Plan the weekly review" in the card and in the saved data.
+  - Dragging a card moved it from 600,522 to 737,583 and saved offset `{dx: 137, dy: 61}` in localStorage; no task panel opened after the drag. Reset layout cleared the saved offsets.
+  - Collapsing "Read 15 pages daily" hid its subtask card and changed the edge button to Expand; expanding showed it again.
+  - Quick add `Draft launch checklist !p2 30m` added a card under No project. New task in project created a card in edit mode; "Book domain name" saved with the Launch website project id.
+  - Zoom in raised the view from 62% to 96%. Dragging empty canvas space panned the view (scrollLeft 0 → 106). Fit recalculated the zoom for the viewport.
+  - Plan tab showed the sidebar and timeline together on desktop; Timeline tab hid the sidebar and unmounted the flow.
+  - iPad portrait (820×1180): Flow fitted at 68%, no horizontal overflow, toolbar fit on one row. Phone (390×844): no horizontal page overflow, three tabs fit at 36px height, quick add and all canvas controls visible, Fit set zoom to 45%.
+  - No page errors.
+- Not checked: real finger drag and pan on iPad or phone hardware; wheel or pinch zoom (only the toolbar buttons and Fit are wired).
 

@@ -25,6 +25,7 @@ import {
   Sunrise,
 } from "lucide-react";
 import { BacklogPanel } from "./backlog-panel";
+import { PlanFlow } from "./plan-flow";
 import { Timeline } from "./timeline";
 import type { ActiveDrag, PlannerDragData } from "./types";
 import { PriorityBadge } from "@/components/ui/badges";
@@ -203,7 +204,7 @@ export function PlannerView() {
 
   const now = useNow(30000);
   const [activeDrag, setActiveDrag] = useState<ActiveDrag | null>(null);
-  const [mobilePane, setMobilePane] = useState<"backlog" | "timeline">("backlog");
+  const [pane, setPane] = useState<"plan" | "timeline" | "flow">("plan");
   const [autoPlanning, setAutoPlanning] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -267,12 +268,21 @@ export function PlannerView() {
     });
   }, [selectedDate, blocks]);
 
+  const showTimelineOnSmallScreens = () => {
+    if (
+      typeof window !== "undefined" &&
+      !window.matchMedia("(min-width: 1024px)").matches
+    ) {
+      setPane("timeline");
+    }
+  };
+
   const handleAutoPlan = async () => {
     if (autoPlanning) return;
     setAutoPlanning(true);
     try {
       const count = await autoPlanDay(selectedDate);
-      if (count > 0) setMobilePane("timeline");
+      if (count > 0) showTimelineOnSmallScreens();
     } finally {
       setAutoPlanning(false);
     }
@@ -371,7 +381,7 @@ export function PlannerView() {
 
       if (overData?.type === "day") {
         const ok = await scheduleTaskAtNextSlot(task.id, overData.date);
-        if (ok && overData.date === selectedDate) setMobilePane("timeline");
+        if (ok && overData.date === selectedDate) showTimelineOnSmallScreens();
         return;
       }
 
@@ -566,42 +576,38 @@ export function PlannerView() {
       <div
         role="tablist"
         aria-label="Planner panels"
-        className="flex shrink-0 gap-1 border-b border-line px-3 py-2 lg:hidden"
+        className="flex shrink-0 gap-1 border-b border-line px-3 py-2 sm:px-4"
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobilePane === "backlog"}
-          onClick={() => setMobilePane("backlog")}
-          className={cn(
-            "flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition",
-            mobilePane === "backlog"
-              ? "bg-surface-3 text-fg"
-              : "text-muted hover:text-fg",
-          )}
-        >
-          Plan
-          <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] tabular-nums text-muted">
-            {tasks.filter((t) => t.status !== "done").length}
-          </span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobilePane === "timeline"}
-          onClick={() => setMobilePane("timeline")}
-          className={cn(
-            "flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition",
-            mobilePane === "timeline"
-              ? "bg-surface-3 text-fg"
-              : "text-muted hover:text-fg",
-          )}
-        >
-          Timeline
-          <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] tabular-nums text-muted">
-            {blocks.filter((b) => b.date === selectedDate).length}
-          </span>
-        </button>
+        {([
+          { id: "plan", label: "Plan" },
+          { id: "timeline", label: "Timeline" },
+          { id: "flow", label: "Flow" },
+        ] as const).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={pane === item.id}
+            onClick={() => setPane(item.id)}
+            className={cn(
+              "flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition sm:flex-none",
+              pane === item.id
+                ? "bg-surface-3 text-fg"
+                : "text-muted hover:bg-surface-2/60 hover:text-fg",
+            )}
+          >
+            {item.label}
+            {item.id === "plan" ? (
+              <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] tabular-nums text-muted">
+                {tasks.filter((t) => t.status !== "done").length}
+              </span>
+            ) : item.id === "timeline" ? (
+              <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] tabular-nums text-muted">
+                {blocks.filter((b) => b.date === selectedDate).length}
+              </span>
+            ) : null}
+          </button>
+        ))}
       </div>
 
         <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -613,18 +619,24 @@ export function PlannerView() {
             blocks={blocks}
             now={now}
             topThreeIds={dateLog.topThree}
-            className={mobilePane === "backlog" ? "flex" : "hidden lg:flex"}
-            onScheduled={() => setMobilePane("timeline")}
+            className={pane === "plan" ? "flex" : "hidden"}
+            onScheduled={showTimelineOnSmallScreens}
             blockDragging={activeDrag?.type === "block"}
           />
-          <Timeline
-            key={mobilePane}
-            date={selectedDate}
-            tasks={tasks}
-            blocks={blocks}
-            settings={settings}
-            className={mobilePane === "timeline" ? "flex" : "hidden lg:flex"}
-          />
+          {pane !== "flow" ? (
+            <Timeline
+              key={pane === "timeline" ? "timeline" : "plan"}
+              date={selectedDate}
+              tasks={tasks}
+              blocks={blocks}
+              settings={settings}
+              className={cn(
+                pane === "timeline" ? "flex" : "hidden",
+                pane === "plan" && "lg:flex",
+              )}
+            />
+          ) : null}
+          {pane === "flow" ? <PlanFlow date={selectedDate} now={now} /> : null}
         </div>
 
         <DragOverlay dropAnimation={null}>

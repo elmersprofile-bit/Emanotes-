@@ -283,11 +283,6 @@ function SubtaskNode({
           event.currentTarget.focus();
           ctx.openTask(task.id);
         }}
-        onDoubleClick={(event) => {
-          if (isRowControl(event.target)) return;
-          event.preventDefault();
-          ctx.startEdit(task.id, node.id);
-        }}
         onKeyDown={(event) =>
           handleTreeRowKeyDown(event, {
             nodeKey,
@@ -531,11 +526,6 @@ function TaskNode({
           if (isRowControl(event.target)) return;
           event.currentTarget.focus();
           ctx.openTask(task.id);
-        }}
-        onDoubleClick={(event) => {
-          if (isRowControl(event.target)) return;
-          event.preventDefault();
-          ctx.startEdit(task.id);
         }}
         onKeyDown={(event) =>
           handleTreeRowKeyDown(event, {

@@ -1,3 +1,3 @@
-:HL["/Emanotes-/_next/static/chunks/28z4k-0mw9lpu.css","style"]
+:HL["/Emanotes-/_next/static/chunks/071k8ykh72r_m.css","style"]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"cRh3X2jc5GFAUdUJ-F79i","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"ipUj_K6RimklqHqgPbL5h","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

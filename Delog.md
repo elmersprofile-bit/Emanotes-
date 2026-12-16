@@ -5,7 +5,7 @@ A short record of what Emanotes is, how it is built, and what changed during dev
 - **Live app:** https://elmersprofile-bit.github.io/Emanotes-/ (GitHub Pages, clean domain for school Wi-Fi). Pages is enabled on the `gh-pages` branch. The live address was checked on 2026-12-16.
 - **Mirror:** https://emanotes-wsme1b.freebuff.site (Freebuff Sites). The shared `freebuff.site` root is listed by Google Safe Browsing as having unsafe pages, so school filters may block it.
 - **Status:** working local-first web app with an installable app manifest.
-- **Last update:** 2026-12-16 (GitHub Pages copy at a clean domain, plus the reliability and spec-gap pass). The Flow view and iPad touch support came from commit `482eb74`.
+- **Last update:** 2026-12-16 (timeline overlap columns, short-block layouts and touch actions, published to GitHub Pages; plus the reliability and spec-gap pass). The Flow view and iPad touch support came from commit `482eb74`.
 - **Full detailed log:** [mds/devlog.md](mds/devlog.md). **Feature list:** [mds/README.md](mds/README.md). **Original spec:** [mds/SPEC.md](mds/SPEC.md).
 
 ## What Emanotes is
@@ -155,6 +155,7 @@ npm run build       # static export to out/
 - Block menus open in a fixed layer so narrow columns and scroll areas cannot clip them, and they stay inside the screen. They close on outside taps, Escape, scroll or resize.
 - The planner header wraps on narrow screens, the week strip is a 7-column grid, and the timeline and tabs use `min-w-0` and hidden horizontal overflow. The week strip stays in the header above the 24-hour scroll area.
 - Checked with typecheck, root build, base-path build, Chromium at 1440×900, 1180×820, 820×1180 and 390×844, mouse drag, resize, sidebar drag and drop, slot 15/30 switching, and touch emulation for taps, menu actions and scrolling. See [mds/devlog.md](mds/devlog.md).
+- Published to GitHub Pages as a new base-path build on the `gh-pages` branch (`6148273`, main `afb3342`). The live check passed: the new app files load, the hour gutter shows `00:00`–`23:00`, blocks show the menu, grip and resize controls, the block menu opens in a fixed layer, and there are no page errors, console errors or failed requests.
 
 ## Known limits and not-checked items
 

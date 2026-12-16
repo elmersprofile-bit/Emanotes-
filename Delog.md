@@ -2,7 +2,7 @@
 
 A short record of what Emanotes is, how it is built, and what changed during development.
 
-- **Live app:** https://elmersprofile-bit.github.io/Emanotes-/ (GitHub Pages, clean domain for school Wi-Fi). The built site is in the `gh-pages` branch. If the address returns 404, enable Pages once: repository Settings → Pages → Deploy from a branch → Branch `gh-pages`, folder `/(root)` → Save.
+- **Live app:** https://elmersprofile-bit.github.io/Emanotes-/ (GitHub Pages, clean domain for school Wi-Fi). Pages is enabled on the `gh-pages` branch. The live address was checked on 2026-12-16.
 - **Mirror:** https://emanotes-wsme1b.freebuff.site (Freebuff Sites). The shared `freebuff.site` root is listed by Google Safe Browsing as having unsafe pages, so school filters may block it.
 - **Status:** working local-first web app with an installable app manifest.
 - **Last update:** 2026-12-16 (GitHub Pages copy at a clean domain, plus the reliability and spec-gap pass). The Flow view and iPad touch support came from commit `482eb74`.
@@ -150,6 +150,7 @@ npm run build       # static export to out/
 
 - App data is stored per web address. The GitHub Pages copy starts empty; export a backup from the old `freebuff.site` address and import it on the new one to move existing work.
 - School Wi-Fi itself was not tested from this environment. The new address is clean in Google Safe Browsing and is not under `freebuff.site`; the school filter may still block `github.io`. If it does, ask school IT to allow the site.
+- The live GitHub Pages address serves the GitHub Pages build. After code changes, rebuild with `NEXT_PUBLIC_BASE_PATH=/Emanotes- npm run build` and update the `gh-pages` branch to publish them there.
 
 - Real iPad or iPhone Safari hardware has not been tested: iOS pointer behavior, Apple Pencil, a physical trackpad pinch, rubber-band scrolling at canvas edges, and the on-screen keyboard covering cards during inline edit.
 - The timeline block hover menu is for mouse and trackpad only. On touch, use the tree row menu, the timeline drag grip, or the task drawer.

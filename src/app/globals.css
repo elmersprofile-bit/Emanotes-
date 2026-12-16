@@ -71,14 +71,28 @@ kbd {
 }
 
 @media (pointer: coarse) {
-  button,
-  [role="button"],
-  a {
+  /* Keep explicit touch-none controls (drag handles, canvas cards) free for drag. */
+  button:not(.touch-none),
+  [role="button"]:not(.touch-none),
+  a:not(.touch-none) {
     touch-action: manipulation;
   }
   button,
   [role="button"] {
     -webkit-touch-callout: none;
+  }
+}
+
+/*
+ * Touch screens: extend the hit area of small controls (menus, checks,
+ * collapse buttons) without making the visible control bigger.
+ */
+@media (pointer: coarse) {
+  .tap-target::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: 12px;
   }
 }
 

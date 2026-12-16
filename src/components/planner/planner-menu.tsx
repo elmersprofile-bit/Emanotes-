@@ -21,6 +21,8 @@ interface PlannerMenuProps {
   buttonClassName?: string;
   menuClassName?: string;
   openUp?: boolean;
+  /** Counter-scale the menu so it stays readable on a zoomed canvas. */
+  menuScale?: number;
   children?: ReactNode;
 }
 
@@ -32,6 +34,7 @@ export function PlannerMenu({
   buttonClassName,
   menuClassName,
   openUp = false,
+  menuScale,
   children,
 }: PlannerMenuProps) {
   const [open, setOpen] = useState(false);
@@ -69,7 +72,7 @@ export function PlannerMenu({
         }}
         onPointerDown={(event) => event.stopPropagation()}
         className={cn(
-          "grid h-7 w-7 place-items-center rounded-lg text-muted transition hover:bg-surface-3 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50",
+          "tap-target relative grid h-7 w-7 place-items-center rounded-lg text-muted transition hover:bg-surface-3 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50",
           buttonClassName,
         )}
       >
@@ -79,10 +82,19 @@ export function PlannerMenu({
         <div
           role="menu"
           aria-label={label}
+          style={
+            menuScale !== undefined && menuScale !== 1
+              ? {
+                  transform: `scale(${menuScale})`,
+                  transformOrigin: openUp ? "bottom right" : "top right",
+                }
+              : undefined
+          }
           onClick={(event) => event.stopPropagation()}
           onPointerDown={(event) => event.stopPropagation()}
           className={cn(
-            "content-anim absolute right-0 z-50 w-52 rounded-xl border border-line-strong bg-surface p-1.5 text-left shadow-2xl shadow-black/60",
+            "absolute right-0 z-50 w-52 rounded-xl border border-line-strong bg-surface p-1.5 text-left shadow-2xl shadow-black/60",
+            menuScale === undefined && "content-anim",
             openUp ? "bottom-full mb-1" : "top-full mt-1",
             menuClassName,
           )}
@@ -100,7 +112,7 @@ export function PlannerMenu({
                   item.onSelect();
                 }}
                 className={cn(
-                  "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition disabled:pointer-events-none disabled:opacity-40",
+                  "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition [@media(pointer:coarse)]:min-h-10 [@media(pointer:coarse)]:px-3 disabled:pointer-events-none disabled:opacity-40",
                   item.danger
                     ? "text-red-300 hover:bg-red-500/10"
                     : "text-fg hover:bg-surface-2",

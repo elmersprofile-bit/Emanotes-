@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -54,6 +56,8 @@ const COL_GAP = 76;
 const SUB_COL_GAP = 60;
 const ROW_GAP = 12;
 const PAD = 32;
+const MIN_ZOOM = 0.45;
+const MAX_ZOOM = 1.4;
 
 type FlowKind = "root" | "group" | "task" | "sub";
 
@@ -88,6 +92,41 @@ interface FlowLayout {
 interface Offset {
   dx: number;
   dy: number;
+}
+
+interface NodeDragState {
+  key: string;
+  pointerId: number;
+  startX: number;
+  startY: number;
+  baseDx: number;
+  baseDy: number;
+  moved: boolean;
+  zoom: number;
+}
+
+interface PanState {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  left: number;
+  top: number;
+}
+
+interface PinchState {
+  idA: number;
+  idB: number;
+  startDist: number;
+  startZoom: number;
+  contentX: number;
+  contentY: number;
+}
+
+interface ZoomAnchor {
+  contentX: number;
+  contentY: number;
+  offsetX: number;
+  offsetY: number;
 }
 
 interface FlowEditing {
@@ -369,13 +408,13 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const fittedRef = useRef(false);
   const suppressClickRef = useRef(false);
-  const panRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    left: number;
-    top: number;
-  } | null>(null);
+  const suppressTimerRef = useRef<number | null>(null);
+  const zoomRef = useRef(1);
+  const zoomAnchorRef = useRef<ZoomAnchor | null>(null);
+  const dragRef = useRef<NodeDragState | null>(null);
+  const panRef = useRef<PanState | null>(null);
+  const pinchRef = useRef<PinchState | null>(null);
+  const pointsRef = useRef<Map<number, { x: number; y: number }>>(new Map());
 
   const openTasks = useMemo(
     () => tasks.filter((t) => t.status !== "done"),
@@ -425,6 +464,112 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
   const isEmpty = layout.edges.length === 0;
   const scheduledToday = blocks.filter((b) => b.date === date).length;
 
+  const zoomTo = useCallback((next: number, anchor?: ZoomAnchor) => {
+    const z = clamp(Math.round(next * 1000) / 1000, MIN_ZOOM, MAX_ZOOM);
+    const el = scrollRef.current;
+    if (z === zoomRef.current) {
+      if (el && anchor) {
+        el.scrollLeft = anchor.contentX * z - anchor.offsetX;
+        el.scrollTop = anchor.contentY * z - anchor.offsetY;
+      }
+      zoomAnchorRef.current = null;
+      return;
+    }
+    zoomAnchorRef.current = anchor ?? null;
+    zoomRef.current = z;
+    setZoom(z);
+  }, []);
+
+  const suppressNextClick = useCallback(() => {
+    suppressClickRef.current = true;
+    if (suppressTimerRef.current !== null) {
+      window.clearTimeout(suppressTimerRef.current);
+    }
+    suppressTimerRef.current = window.setTimeout(() => {
+      suppressClickRef.current = false;
+      suppressTimerRef.current = null;
+    }, 350);
+  }, []);
+
+  // After a zoom change, keep the chosen content point under the fingers or pointer.
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    const anchor = zoomAnchorRef.current;
+    if (!el || !anchor) return;
+    el.scrollLeft = anchor.contentX * zoom - anchor.offsetX;
+    el.scrollTop = anchor.contentY * zoom - anchor.offsetY;
+    zoomAnchorRef.current = null;
+  }, [zoom]);
+
+  // Trackpad pinch (ctrl + wheel) and ctrl + mouse wheel zoom around the pointer.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const rect = el.getBoundingClientRect();
+      const offsetX = event.clientX - rect.left;
+      const offsetY = event.clientY - rect.top;
+      const current = zoomRef.current;
+      const next = current * Math.exp(-event.deltaY * 0.0025);
+      zoomTo(next, {
+        contentX: (el.scrollLeft + offsetX) / current,
+        contentY: (el.scrollTop + offsetY) / current,
+        offsetX,
+        offsetY,
+      });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [isEmpty, zoomTo]);
+
+  // Move a dragged card until the pointer is released.
+  useEffect(() => {
+    const onMove = (event: PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      const dxPx = event.clientX - drag.startX;
+      const dyPx = event.clientY - drag.startY;
+      const threshold = event.pointerType === "touch" ? 8 : 5;
+      if (!drag.moved && Math.hypot(dxPx, dyPx) < threshold) return;
+      drag.moved = true;
+      const next = {
+        ...offsetsRef.current,
+        [drag.key]: {
+          dx: Math.round(drag.baseDx + dxPx / drag.zoom),
+          dy: Math.round(drag.baseDy + dyPx / drag.zoom),
+        },
+      };
+      offsetsRef.current = next;
+      setOffsets(next);
+    };
+    const onEnd = (event: PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      dragRef.current = null;
+      if (drag.moved) {
+        persistOffsets(offsetsRef.current);
+        suppressNextClick();
+      }
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onEnd);
+    window.addEventListener("pointercancel", onEnd);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onEnd);
+      window.removeEventListener("pointercancel", onEnd);
+    };
+  }, [suppressNextClick]);
+
+  useEffect(
+    () => () => {
+      if (suppressTimerRef.current !== null) window.clearTimeout(suppressTimerRef.current);
+    },
+    [],
+  );
+
   const toggleCollapsed = (key: string) => {
     setCollapsed((prev) => {
       const next = new Set(prev);
@@ -445,8 +590,115 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
       minZoom,
       1.35,
     );
-    setZoom(z);
+    zoomTo(z);
     el.scrollTo({ left: 0, top: 0 });
+  };
+
+  /** Put a card back where it was when a second finger starts a pinch. */
+  const cancelNodeDrag = () => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    dragRef.current = null;
+    if (!drag.moved) return;
+    const next = { ...offsetsRef.current };
+    if (drag.baseDx === 0 && drag.baseDy === 0) delete next[drag.key];
+    else next[drag.key] = { dx: drag.baseDx, dy: drag.baseDy };
+    offsetsRef.current = next;
+    setOffsets(next);
+    persistOffsets(next);
+    suppressNextClick();
+  };
+
+  const startPinch = () => {
+    const el = scrollRef.current;
+    const points = Array.from(pointsRef.current.entries());
+    const first = points[0];
+    const second = points[1];
+    if (!el || !first || !second) return;
+    const [idA, a] = first;
+    const [idB, b] = second;
+    const dist = Math.hypot(b.x - a.x, b.y - a.y);
+    const rect = el.getBoundingClientRect();
+    const current = zoomRef.current;
+    const midX = (a.x + b.x) / 2 - rect.left;
+    const midY = (a.y + b.y) / 2 - rect.top;
+    pinchRef.current = {
+      idA,
+      idB,
+      startDist: Math.max(dist, 1),
+      startZoom: current,
+      contentX: (el.scrollLeft + midX) / current,
+      contentY: (el.scrollTop + midY) / current,
+    };
+    zoomAnchorRef.current = null;
+  };
+
+  const handleCanvasPointerDownCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "touch") return;
+    const points = pointsRef.current;
+    points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (points.size === 2) {
+      // Second finger down: drop a drag or pan and pinch zoom instead.
+      cancelNodeDrag();
+      panRef.current = null;
+      startPinch();
+    }
+  };
+
+  const handleCanvasPointerMoveCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "touch") return;
+    const points = pointsRef.current;
+    if (!points.has(event.pointerId)) return;
+    points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const pinch = pinchRef.current;
+    const el = scrollRef.current;
+    if (!pinch || !el) return;
+    const a = points.get(pinch.idA);
+    const b = points.get(pinch.idB);
+    if (!a || !b) return;
+    const dist = Math.hypot(b.x - a.x, b.y - a.y);
+    const nextZoom = (pinch.startZoom * dist) / pinch.startDist;
+    const rect = el.getBoundingClientRect();
+    zoomTo(nextZoom, {
+      contentX: pinch.contentX,
+      contentY: pinch.contentY,
+      offsetX: (a.x + b.x) / 2 - rect.left,
+      offsetY: (a.y + b.y) / 2 - rect.top,
+    });
+  };
+
+  const handleCanvasPointerEndCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "touch") return;
+    const points = pointsRef.current;
+    points.delete(event.pointerId);
+    const pinch = pinchRef.current;
+    if (!pinch || (event.pointerId !== pinch.idA && event.pointerId !== pinch.idB)) return;
+    pinchRef.current = null;
+    zoomAnchorRef.current = null;
+    suppressNextClick();
+    const remaining = points.entries().next();
+    const el = scrollRef.current;
+    if (!remaining.done && el) {
+      const [id, point] = remaining.value;
+      panRef.current = {
+        pointerId: id,
+        startX: point.x,
+        startY: point.y,
+        left: el.scrollLeft,
+        top: el.scrollTop,
+      };
+    }
+  };
+
+  const handleCanvasClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (!suppressClickRef.current) return;
+    suppressClickRef.current = false;
+    if (suppressTimerRef.current !== null) {
+      window.clearTimeout(suppressTimerRef.current);
+      suppressTimerRef.current = null;
+    }
+    event.stopPropagation();
+    event.preventDefault();
   };
 
   useEffect(() => {
@@ -729,10 +981,6 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
     event: ReactMouseEvent<HTMLDivElement>,
     node: FlowNode,
   ) => {
-    if (suppressClickRef.current) {
-      event.stopPropagation();
-      return;
-    }
     const target = event.target as HTMLElement;
     if (target.closest("button, input, textarea, a")) return;
     if (node.kind === "root") return;
@@ -767,12 +1015,13 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
     event: ReactPointerEvent<HTMLDivElement>,
     key: string,
   ) => {
-    if (event.button !== 0) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
     const target = event.target as HTMLElement;
     if (target.closest("button, input, textarea, a, [role='menu']")) return;
     event.stopPropagation();
+    if (pinchRef.current) return;
     const base = offsetsRef.current[key] ?? { dx: 0, dy: 0 };
-    const drag = {
+    dragRef.current = {
       key,
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -780,44 +1029,13 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
       baseDx: base.dx,
       baseDy: base.dy,
       moved: false,
-      zoom,
+      zoom: zoomRef.current,
     };
-    const onMove = (ev: PointerEvent) => {
-      if (ev.pointerId !== drag.pointerId) return;
-      const dxPx = ev.clientX - drag.startX;
-      const dyPx = ev.clientY - drag.startY;
-      if (!drag.moved && Math.hypot(dxPx, dyPx) < 5) return;
-      drag.moved = true;
-      const next = {
-        ...offsetsRef.current,
-        [drag.key]: {
-          dx: Math.round(drag.baseDx + dxPx / drag.zoom),
-          dy: Math.round(drag.baseDy + dyPx / drag.zoom),
-        },
-      };
-      offsetsRef.current = next;
-      setOffsets(next);
-    };
-    const finish = (ev: PointerEvent) => {
-      if (ev.pointerId !== drag.pointerId) return;
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", finish);
-      window.removeEventListener("pointercancel", finish);
-      if (drag.moved) {
-        persistOffsets(offsetsRef.current);
-        suppressClickRef.current = true;
-        window.setTimeout(() => {
-          suppressClickRef.current = false;
-        }, 60);
-      }
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", finish);
-    window.addEventListener("pointercancel", finish);
   };
 
   const handlePanPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (pinchRef.current) return;
     const target = event.target as HTMLElement;
     if (target.closest("[data-flow-node], button, input, a")) return;
     const el = event.currentTarget;
@@ -828,7 +1046,13 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
       left: el.scrollLeft,
       top: el.scrollTop,
     };
-    el.setPointerCapture(event.pointerId);
+    if (event.pointerType === "mouse") {
+      try {
+        el.setPointerCapture(event.pointerId);
+      } catch {
+        // Pointer capture is optional for panning.
+      }
+    }
   };
 
   const handlePanPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -857,7 +1081,7 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
           <Workflow className="h-3.5 w-3.5 shrink-0 text-accent" />
           <span className="shrink-0 font-medium text-fg">Flow</span>
           <span className="hidden truncate text-[11px] text-muted xl:inline">
-            Drag cards to arrange. Drag empty space to pan.
+            Drag cards to arrange. Drag empty space to pan. Pinch to zoom.
           </span>
         </div>
         <form
@@ -869,14 +1093,14 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
             onChange={(event) => setQuick(event.target.value)}
             placeholder='Add a task — "Report !p1 45m"'
             aria-label="Quick add task to flow"
-            className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface-2/60 px-3 text-xs text-fg outline-none placeholder:text-muted/80 focus:border-accent/50"
+            className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface-2/60 px-3 text-xs text-fg outline-none placeholder:text-muted/80 focus:border-accent/50 [@media(pointer:coarse)]:h-10"
           />
           <button
             type="submit"
             disabled={!quick.trim()}
             aria-label="Add task to flow"
             title="Add task to flow"
-            className="press btn-primary grid h-9 w-9 shrink-0 place-items-center rounded-lg transition hover:brightness-105 disabled:opacity-40"
+            className="press btn-primary grid h-9 w-9 shrink-0 place-items-center rounded-lg transition hover:brightness-105 disabled:opacity-40 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -887,7 +1111,7 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
             onClick={() => fitView()}
             title="Fit flowchart to view"
             aria-label="Fit flowchart to view"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface-2/50 px-2.5 text-[11px] font-medium text-muted transition hover:border-line-strong hover:text-fg"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface-2/50 px-2.5 text-[11px] font-medium text-muted transition hover:border-line-strong hover:text-fg [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:px-3"
           >
             <Maximize2 className="h-3.5 w-3.5" />
             <span className="hidden md:inline">Fit</span>
@@ -895,26 +1119,22 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
           <div className="flex items-center rounded-lg border border-line bg-surface-2/50">
             <button
               type="button"
-              onClick={() =>
-                setZoom((value) => clamp(Math.round((value - 0.1) * 100) / 100, 0.45, 1.4))
-              }
+              onClick={() => zoomTo(zoom - 0.1)}
               aria-label="Zoom out"
               title="Zoom out"
-              className="grid h-9 w-8 place-items-center rounded-l-lg text-muted transition hover:bg-surface-3 hover:text-fg"
+              className="grid h-9 w-8 place-items-center rounded-l-lg text-muted transition hover:bg-surface-3 hover:text-fg [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10"
             >
               <ZoomOut className="h-3.5 w-3.5" />
             </button>
-            <span className="w-10 text-center text-[11px] tabular-nums text-muted">
+            <span className="w-10 text-center text-[11px] tabular-nums text-muted [@media(pointer:coarse)]:w-11">
               {Math.round(zoom * 100)}%
             </span>
             <button
               type="button"
-              onClick={() =>
-                setZoom((value) => clamp(Math.round((value + 0.1) * 100) / 100, 0.45, 1.4))
-              }
+              onClick={() => zoomTo(zoom + 0.1)}
               aria-label="Zoom in"
               title="Zoom in"
-              className="grid h-9 w-8 place-items-center rounded-r-lg text-muted transition hover:bg-surface-3 hover:text-fg"
+              className="grid h-9 w-8 place-items-center rounded-r-lg text-muted transition hover:bg-surface-3 hover:text-fg [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10"
             >
               <ZoomIn className="h-3.5 w-3.5" />
             </button>
@@ -924,7 +1144,7 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
             onClick={resetLayout}
             title="Reset node positions"
             aria-label="Reset node positions"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface-2/50 px-2.5 text-[11px] font-medium text-muted transition hover:border-line-strong hover:text-fg"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface-2/50 px-2.5 text-[11px] font-medium text-muted transition hover:border-line-strong hover:text-fg [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:px-3"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span className="hidden md:inline">Reset layout</span>
@@ -952,6 +1172,11 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
           onPointerMove={handlePanPointerMove}
           onPointerUp={handlePanPointerEnd}
           onPointerCancel={handlePanPointerEnd}
+          onPointerDownCapture={handleCanvasPointerDownCapture}
+          onPointerMoveCapture={handleCanvasPointerMoveCapture}
+          onPointerUpCapture={handleCanvasPointerEndCapture}
+          onPointerCancelCapture={handleCanvasPointerEndCapture}
+          onClickCapture={handleCanvasClickCapture}
           className="scroll-thin relative min-h-0 flex-1 cursor-grab touch-none select-none overflow-auto bg-surface/10 active:cursor-grabbing"
         >
           <div
@@ -1024,7 +1249,7 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
                         toggleCollapsed(node.key);
                       }}
                       onPointerDown={(event) => event.stopPropagation()}
-                      className="absolute -right-2.5 top-1/2 z-20 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-full border border-line-strong bg-surface text-muted shadow-sm transition hover:border-accent/60 hover:text-fg"
+                      className="tap-target absolute -right-2.5 top-1/2 z-20 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-full border border-line-strong bg-surface text-muted shadow-sm transition hover:border-accent/60 hover:text-fg"
                     >
                       <ChevronRight
                         className={cn(
@@ -1041,9 +1266,12 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
                       key={node.key}
                       data-flow-node
                       style={posStyle}
-                      className="absolute z-10"
+                      className="absolute"
                     >
-                      <div className="flex h-full w-full items-center gap-2.5 rounded-2xl border border-accent/35 bg-surface px-3 shadow-sm">
+                      <div
+                        onPointerDown={(event) => handleNodePointerDown(event, node.key)}
+                        className="flex h-full w-full cursor-grab touch-none select-none items-center gap-2.5 rounded-2xl border border-accent/35 bg-surface px-3 shadow-sm active:cursor-grabbing"
+                      >
                         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent/15 text-accent">
                           <Workflow className="h-4 w-4" />
                         </span>
@@ -1100,7 +1328,7 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
                       key={node.key}
                       data-flow-node
                       style={posStyle}
-                      className="absolute z-10"
+                      className="absolute"
                     >
                       <div
                         role="button"
@@ -1111,7 +1339,7 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
                         }
                         onClick={(event) => handleNodeClick(event, node)}
                         onKeyDown={(event) => handleNodeKeyDown(event, node)}
-                        className="flex h-full w-full cursor-grab touch-none select-none items-center gap-2 overflow-hidden rounded-xl border border-line-strong bg-surface px-3 text-left shadow-sm outline-none transition hover:border-accent/50 focus-visible:ring-2 focus-visible:ring-accent/60 active:cursor-grabbing"
+                        className="flex h-full w-full cursor-grab touch-none select-none items-center gap-2 rounded-xl border border-line-strong bg-surface px-3 text-left shadow-sm outline-none transition hover:border-accent/50 focus-visible:ring-2 focus-visible:ring-accent/60 active:cursor-grabbing"
                       >
                         {project ? (
                           <span
@@ -1136,6 +1364,7 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
                         <PlannerMenu
                           label={`Options for ${label}`}
                           items={items}
+                          menuScale={1 / zoom}
                           buttonClassName="h-7 w-7 shrink-0"
                         />
                       </div>
@@ -1160,7 +1389,7 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
                       key={node.key}
                       data-flow-node
                       style={posStyle}
-                      className="absolute z-10"
+                      className="absolute"
                     >
                       <div
                         role="button"
@@ -1171,12 +1400,12 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
                         }
                         onClick={(event) => handleNodeClick(event, node)}
                         onKeyDown={(event) => handleNodeKeyDown(event, node)}
-                        className="relative flex h-full w-full cursor-grab touch-none select-none flex-col justify-center gap-1 overflow-hidden rounded-xl border border-line bg-surface py-2 pl-3 pr-1.5 text-left shadow-sm outline-none transition hover:border-accent/50 focus-visible:ring-2 focus-visible:ring-accent/60 active:cursor-grabbing"
+                        className="relative flex h-full w-full cursor-grab touch-none select-none flex-col justify-center gap-1 rounded-xl border border-line bg-surface py-2 pl-3 pr-1.5 text-left shadow-sm outline-none transition hover:border-accent/50 focus-visible:ring-2 focus-visible:ring-accent/60 active:cursor-grabbing"
                       >
                         <span
                           aria-hidden
                           className={cn(
-                            "absolute inset-y-0 left-0 w-1",
+                            "absolute inset-y-0 left-0 w-1 rounded-l-xl",
                             PRIORITY_META[task.priority].bar,
                           )}
                         />
@@ -1190,7 +1419,7 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
                               void handleToggleTask(task);
                             }}
                             onPointerDown={(event) => event.stopPropagation()}
-                            className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border border-line-strong bg-surface-2 transition hover:border-accent/70 hover:bg-accent/10"
+                            className="tap-target relative mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border border-line-strong bg-surface-2 transition hover:border-accent/70 hover:bg-accent/10"
                           >
                             <Check className="h-3 w-3 text-muted opacity-70" />
                           </button>
@@ -1213,6 +1442,7 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
                           <PlannerMenu
                             label={`Options for ${task.title}`}
                             items={taskMenuItems(task)}
+                            menuScale={1 / zoom}
                             buttonClassName="-mr-0.5 -mt-1 h-7 w-7 shrink-0"
                           />
                         </div>
@@ -1274,7 +1504,7 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
                       }
                       onClick={(event) => handleNodeClick(event, node)}
                       onKeyDown={(event) => handleNodeKeyDown(event, node)}
-                      className="flex h-full w-full cursor-grab touch-none select-none items-center gap-1.5 overflow-hidden rounded-xl border border-line bg-surface-2/80 px-2 text-left shadow-sm outline-none transition hover:border-accent/50 focus-visible:ring-2 focus-visible:ring-accent/60 active:cursor-grabbing"
+                      className="flex h-full w-full cursor-grab touch-none select-none items-center gap-1.5 rounded-xl border border-line bg-surface-2/80 px-2 text-left shadow-sm outline-none transition hover:border-accent/50 focus-visible:ring-2 focus-visible:ring-accent/60 active:cursor-grabbing"
                     >
                       <button
                         type="button"
@@ -1290,7 +1520,7 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
                         }}
                         onPointerDown={(event) => event.stopPropagation()}
                         className={cn(
-                          "grid h-4 w-4 shrink-0 place-items-center rounded border transition",
+                          "tap-target relative grid h-4 w-4 shrink-0 place-items-center rounded border transition",
                           sub.done
                             ? "border-accent bg-accent text-black"
                             : "border-line-strong bg-surface hover:border-accent",
@@ -1324,6 +1554,7 @@ export function PlanFlow({ date, now }: { date: string; now: Date }) {
                       <PlannerMenu
                         label={`Options for ${sub.title || "New subtask"}`}
                         items={subtaskMenuItems(task, sub)}
+                        menuScale={1 / zoom}
                         buttonClassName="-mr-1 h-7 w-7 shrink-0"
                       />
                     </div>

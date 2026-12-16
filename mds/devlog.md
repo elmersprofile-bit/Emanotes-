@@ -291,3 +291,37 @@ The Planner tree was a list. The goal was a flowchart-like map: nodes and connec
   - No page errors.
 - Not checked: real finger drag and pan on iPad or phone hardware; wheel or pinch zoom (only the toolbar buttons and Fit are wired).
 
+## 2026-12-15 — iPad touch support (flow gestures, menus, drag handles)
+
+### Why
+
+The flow view had only mouse and single-pointer checks. On an iPad, users need finger drag for cards, one-finger pan, two-finger pinch zoom, menus that stay readable on a zoomed canvas, and drag handles that keep working when a finger moves on them. The first touch pass found three concrete iPad problems: node menus were clipped by the cards or painted under neighbouring cards, menus were tiny at 62–68% zoom, and the global touch rule for buttons overrode `touch-action: none` on drag handles, so finger drags could be taken over by page scrolling.
+
+### What changed
+
+- **Flow gestures**: card drag, canvas pan and pinch zoom now share one pointer state. A finger drag on any card (including the root card) moves it with a threshold of 8px for touch; drag empty space to pan. Two fingers pinch zoom between 45% and 140% around the midpoint between the fingers, so the chart point under the fingers stays put while zooming and moving both fingers pans too. If a second finger lands during a card drag, the card returns to where it was and the pinch takes over. Lifting one finger after a pinch continues as a pan with the other finger. Clicks are blocked right after a drag or pinch so a drag does not open the task panel or a menu.
+- **Trackpad / mouse zoom**: Ctrl (or ⌘) + wheel, including pinch on an iPad trackpad, zooms around the pointer. Plain wheel and trackpad scroll still scroll the canvas. Toolbar zoom buttons and Fit use the same zoom function.
+- **Node menus on the canvas**: cards no longer clip their menu, node wrappers no longer trap a menu below sibling cards, and `PlannerMenu` accepts an optional `menuScale` value so the flow passes `1 / zoom`. The menu keeps its full screen size at any zoom level (for example 208×321px at 68% zoom). On touch screens menu rows are 40px tall. The flow now renders node cards in layout order without a wrapper z-index, so an open menu sits above all cards and the collapse buttons sit above cards.
+- **Touch targets**: a `.tap-target` helper adds an invisible 6px halo around small controls (flow menu buttons, complete checks, subtask checks, branch collapse buttons). Flow toolbar buttons and the quick add field grow to 40px on coarse pointers. Tree, backlog, board and timeline handles already had larger sizes from the earlier iPad pass.
+- **Drag handles on touch**: the global `@media (pointer: coarse)` rule now skips elements with the `.touch-none` class (`button:not(.touch-none)`, `[role="button"]:not(.touch-none)`, `a:not(.touch-none)`). Handles on the tree, backlog, task board, timeline grip and flow cards keep `touch-action: none`, so the browser does not cancel a drag as a scroll. Other buttons keep `touch-action: manipulation`.
+
+### Docs
+
+- README feature list updated: flow finger drag, pinch zoom, Ctrl + wheel, full-size menus at any zoom, and the iPad bullet now lists touch drag and pinch zoom.
+
+### Verification
+
+- `npx tsc --noEmit --incremental false` passes.
+- `npm run build` passes.
+- Real touch events in Chromium (a context with touch enabled, 820×1180 portrait and 1180×820 landscape, coarse pointer and no hover, 2× pixel density):
+  - Flow at 820×1180: quick add field 16px font and 40px tall, Fit/zoom/Reset controls 40px tall, auto-fit 68%, no page errors.
+  - Tap on "Write the project update" opened the Task details drawer; Escape closed it. Finger drag on "Plan the weekly review" moved it 70×45 screen px, saved offset `{dx: 103, dy: 66}`, opened no drawer, and a tap after the drag opened the drawer as expected. Pointer events were `pointerType: touch`.
+  - Tap on the card menu opened a 208×321px menu; all seven rows were 40px tall and hit-testing at each row centre returned the menu, not the cards behind it. Tapping Edit title opened the in-card input at 16px; Escape cancelled. Tapping outside closed the menu.
+  - Pinch out on the canvas zoomed 68% → 127%; the chart point under the finger midpoint stayed at (441.2, 441.2) → (440.9, 440.9) layout px. One-finger pan moved scrollLeft 260 → 330 and scrollTop 260 → 306 (clamped by the content edge). Finger drag on a card at 127% moved it 49×41px with no drawer. Pinch in clamped at 45%. Fit tap returned to 68% and scrolled to the top-left; Reset layout tap cleared saved offsets.
+  - A pinch with one finger on a card zoomed 68% → 78%, left the card's saved offset empty, and opened no drawer.
+  - Ctrl + wheel with three wheel steps zoomed 68% → 99%; the chart point under the pointer kept its horizontal position (514.7 → 514.1 layout px); the vertical position shifted because at these zoom levels the chart is shorter than the canvas, so the scroll position clamps.
+  - iPad landscape (1180×820) with tree and timeline side by side: finger drag on the tree drag handle for "Design landing page" to the 10:00 slot created a block on 2026-12-15 at 600 minutes for 30m and showed the toast "Scheduled “Design landing page” at 10:00 AM (30m)". Finger drag on the block's grip moved it from 600 to 630 minutes. No `pointercancel` events fired, and the handle computed `touch-action: none`.
+- Mouse regression at 1180×820 with a fine pointer: card drag moved 60×40px and saved offset `{dx: 97, dy: 65}` with no drawer; click opened the drawer; menu was 208×265px with 32px rows, all on top; Escape closed it; zoom buttons went 62% → 82%; mouse pan scrolled the canvas (clamped at 13px sideways, 60px down); Ctrl + wheel zoomed 50% → 83%.
+- Not checked: real iPad or iPhone Safari hardware: pointer capture behaviour on iOS, Apple Pencil, pinch gestures on a physical trackpad, rubber-band scrolling at canvas edges, and the on-screen keyboard covering cards during inline edit. Safari's own gesture recognition may differ from Chromium touch emulation.
+- Not included: dragging a flow card onto the timeline to schedule it (flow nodes schedule through their menu); double-tap to zoom on the canvas.
+

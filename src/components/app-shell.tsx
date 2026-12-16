@@ -108,9 +108,18 @@ function useGlobalHotkeys() {
           target.isContentEditable);
       if (editable) return;
 
+      // Any open dialog (task drawer, settings, projects, ...) owns the keyboard.
+      let dialogOpen = false;
+      try {
+        dialogOpen = document.querySelector('[role="dialog"], [role="alertdialog"]') !== null;
+      } catch {
+        dialogOpen = false;
+      }
+
       // ?: toggle the shortcuts sheet.
       if (event.key === "?") {
         if (
+          dialogOpen ||
           ui.commandOpen ||
           ui.taskDrawerOpen ||
           ui.focusOpen ||
@@ -126,6 +135,7 @@ function useGlobalHotkeys() {
       }
 
       const modalOpen =
+        dialogOpen ||
         ui.commandOpen ||
         ui.morningOpen ||
         ui.eveningOpen ||
@@ -135,6 +145,17 @@ function useGlobalHotkeys() {
         ui.shortcutsOpen ||
         !useAppStore.getState().settings.onboarded;
       if (modalOpen) return;
+
+      // Space belongs to the focused control (button, link, tree row, card, tab...).
+      if (
+        event.key === " " &&
+        target &&
+        target.closest(
+          'button, a[href], summary, [role="button"], [role="treeitem"], [role="tab"], [role="menuitem"], [role="option"], [role="checkbox"], [role="switch"], [role="slider"], [role="tree"]',
+        )
+      ) {
+        return;
+      }
 
       // 1–6: switch views.
       const viewIndex = ["1", "2", "3", "4", "5", "6"].indexOf(event.key);

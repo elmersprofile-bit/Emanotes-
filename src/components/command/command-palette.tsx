@@ -395,8 +395,8 @@ export function CommandPalette() {
         <div className="scroll-thin max-h-[60dvh] overflow-y-auto p-2 sm:max-h-[62vh]">
           {visibleItems.length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-muted">
-              No matching tasks, notes or commands for “{trimmedQuery}”. Press Enter
-              to create a task instead.
+              No commands match “{trimmedQuery}”. Delete the &gt; to capture a task,
+              or press Esc to close.
             </p>
           ) : (
             visibleItems.map((item, index) => {

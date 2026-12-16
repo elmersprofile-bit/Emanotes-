@@ -32,6 +32,10 @@ export const viewport: Viewport = {
   themeColor: "#0a0a0c",
 };
 
+// Weglot only has translations when the build runs with an API key. Without it,
+// the provider would request a missing /translations/<locale>.json file.
+const weglotEnabled = Boolean(process.env.WEGLOT_API_KEY);
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -39,9 +43,13 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body className="h-dvh overflow-hidden bg-bg font-sans text-fg antialiased">
         <SuperlogBrowser />
-        <Suspense>
-          <WeglotProvider>{children}</WeglotProvider>
-        </Suspense>
+        {weglotEnabled ? (
+          <Suspense>
+            <WeglotProvider>{children}</WeglotProvider>
+          </Suspense>
+        ) : (
+          children
+        )}
       </body>
     </html>
   );

@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { RichTextEditor } from "@/components/editor/rich-text-editor";
 import { BacklinksPanel } from "@/components/notes/backlinks-panel";
-import { formatDateTime, todayKey } from "@/lib/dates";
+import { formatDateTime, formatLongDate, todayKey } from "@/lib/dates";
 import { useAppStore } from "@/lib/store";
 import type { Note } from "@/lib/types";
 import { useUiStore } from "@/lib/ui-store";
@@ -116,8 +116,12 @@ export function NotesView() {
   };
 
   const handleRefreshJournal = async (note: Note) => {
-    await useAppStore.getState().refreshDailyNote(note.journalDate ?? todayKey());
-    useUiStore.getState().showToast("Journal refreshed from today's data.", "success");
+    const journalDate = note.journalDate ?? todayKey();
+    await useAppStore.getState().refreshDailyNote(journalDate);
+    useUiStore.getState().showToast(
+      `Journal refreshed for ${formatLongDate(journalDate)}.`,
+      "success",
+    );
   };
 
   const commitTags = () => {
@@ -268,7 +272,7 @@ export function NotesView() {
                     type="button"
                     onClick={() => void handleRefreshJournal(selectedNote)}
                     className="mt-0.5 flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2.5 text-xs font-medium text-fg transition hover:border-line-strong hover:bg-surface-3 sm:mt-1"
-                    title="Rebuild this journal from today's tasks, focus sessions and scratchpad"
+                    title="Rebuild this journal from that day's tasks, focus sessions and scratchpad"
                     aria-label="Refresh journal"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { parseBackup } from "./backup";
 import { DEFAULT_SETTINGS, getDB } from "./db";
 import { toDateKey } from "./dates";
 import { buildJournalHtml, journalTitle } from "./journal";
@@ -900,47 +901,20 @@ export const useAppStore = create<AppState>()((set, get) => ({
   exportData: () => JSON.stringify(snapshotOf(get()), null, 2),
 
   importData: async (json) => {
+    const parsed = parseBackup(json);
+    if (!parsed.ok) return { ok: false, error: parsed.error };
     try {
-      const parsed = JSON.parse(json) as {
-        app?: unknown;
-        data?: Record<string, unknown> | null;
-      };
-      if (
-        !parsed ||
-        typeof parsed !== "object" ||
-        parsed.app !== "emanotes" ||
-        !parsed.data ||
-        typeof parsed.data !== "object"
-      ) {
-        return { ok: false, error: "This file is not an Emanotes backup." };
-      }
-      const d = parsed.data;
-      const list = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
-      const tasks = list<Task>(d.tasks);
-      const blocks = list<TimeBlock>(d.blocks);
-      const sessions = list<FocusSession>(d.sessions);
-      const habits = list<Habit>(d.habits);
-      const habitChecks = list<HabitCheck>(d.habitChecks);
-      const dailyLogs = list<DailyLog>(d.dailyLogs);
-      const notes = list<Note>(d.notes);
-      const projects = list<Project>(d.projects);
-      const storedSettings =
-        d.settings && typeof d.settings === "object"
-          ? (d.settings as Partial<Settings>)
-          : {};
-      const settings: Settings = { ...DEFAULT_SETTINGS, ...storedSettings };
-      if (settings.slotMinutes !== 15 && settings.slotMinutes !== 30) {
-        settings.slotMinutes = DEFAULT_SETTINGS.slotMinutes;
-      }
-      // Backups from older versions do not carry onboarding flags.
-      if (
-        storedSettings.onboarded === undefined &&
-        (tasks.length > 0 || habits.length > 0 || notes.some((n) => !n.isDaily))
-      ) {
-        settings.onboarded = true;
-        settings.checklistDismissed = true;
-      }
-
+      const {
+        tasks,
+        blocks,
+        sessions,
+        habits,
+        habitChecks,
+        dailyLogs,
+        notes,
+        projects,
+        settings,
+      } = parsed.data;
       const db = getDB();
       await db.transaction(
         "rw",

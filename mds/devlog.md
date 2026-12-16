@@ -325,3 +325,40 @@ The flow view had only mouse and single-pointer checks. On an iPad, users need f
 - Not checked: real iPad or iPhone Safari hardware: pointer capture behaviour on iOS, Apple Pencil, pinch gestures on a physical trackpad, rubber-band scrolling at canvas edges, and the on-screen keyboard covering cards during inline edit. Safari's own gesture recognition may differ from Chromium touch emulation.
 - Not included: dragging a flow card onto the timeline to schedule it (flow nodes schedule through their menu); double-tap to zoom on the canvas.
 
+## 2026-12-16 — Reliability and spec-gap pass
+
+### Why
+
+An audit of the app against `mds/SPEC.md` and the keyboard, import, planner and task-board code found five gaps: the global shortcuts took over Space on focused controls and keys on open dialogs, the Eisenhower matrix had no drag between quadrants (the spec lists it), backup import accepted damaged data, timeline block menu items hard-coded 15-minute steps even with 30-minute slots, and two small copy issues. A browser check also showed a 404 for `/translations/en.json` on every load when Weglot had no API key, and wiki-link suggestions skipped daily journal notes.
+
+### What changed
+
+- **Global shortcuts (`app-shell.tsx`)**: shortcuts now ignore the keyboard while any dialog is open (including the Projects dialog). Space is left to the focused control (buttons, links, tree rows, flow cards, tabs, menus and similar), so the focused control does its normal action. The documented Space shortcut still starts or pauses focus when nothing interactive is focused.
+- **Eisenhower matrix drag (`eisenhower-matrix.tsx`, new `src/lib/quadrants.ts`)**: each row has a drag grip (mouse, touch and pen through dnd-kit). Drop a task on a quadrant and its priority follows the quadrant (q1 → P1, q2 → P2, q3 → P3, q4 → P4). Urgency is met by moving a missing or far deadline to 24 hours from now (urgent quadrants) or a deadline inside 48 hours to 72 hours from now (non-urgent quadrants). Deadlines that already fit are left alone. A toast names the new quadrant, priority and any moved deadline. A short hint above the grid explains the rule.
+- **Backup import (`src/lib/backup.ts`, `store.ts`)**: new `parseBackup()` validates and normalizes the whole snapshot before any data is written. Invalid JSON, wrong app tags, empty files, non-list collections and entries without an id return a clear error and do not touch current state or IndexedDB. Missing optional fields in older backups get safe defaults; blocks and habit checks pointing at missing tasks or habits are dropped; project and blocker references are cleaned; duplicate ids are collapsed; settings values are range-checked. A backup with no workspace data at all is rejected.
+- **Timeline block menu (`timeline.tsx`)**: “Add N min” and “Remove N min” now use the configured slot size (15 or 30 minutes) for both the label and the step.
+- **Copy**: the command palette empty state now explains that no commands match and how to delete `>` to capture a task. The journal refresh toast names the actual journal day and the tooltip says “that day's tasks”.
+- **Wiki links (`links.ts`)**: `[[` suggestions now include daily journal notes, so every note can be linked.
+- **Weglot 404 (`layout.tsx`)**: `WeglotProvider` renders only when `WEGLOT_API_KEY` is set at build time. Without the key the provider requested a missing `/translations/en.json`, which caused a 404 and a console error on every load.
+
+### Docs
+
+- README updated for matrix drag, slot-sized block steps, and import validation.
+- Added `Delog.md` (short project development log) and this session's `AUTOPILOT_LOG.md` at the repository root.
+
+### Verification
+
+- `npx tsc --noEmit --incremental false` passes (exit 0).
+- `npm run build` passes (exit 0); static export writes the same 5 routes.
+- Browser checks on the fresh build (Chromium, 1280×900 desktop, plus a touch-enabled context at 1180×1400 with `pointer: coarse`):
+  - **Shortcuts**: Space on the focused Settings button opened Settings (not Focus mode); pressing `3` while Settings was open did not switch views; pressing `n` while the Projects dialog was open did not open the command palette; Space on the page body still opened Focus mode, and Stop & exit closed it. `?` still opened the shortcuts sheet.
+  - **Matrix drag (mouse)**: dragged “Move me to q3” from q4 to q3 (P4, no deadline → P3, deadline 24 hours ahead); “Clear inbox and reply to key emails” from q2 to q4 (P2 → P4, deadline stayed null); “Write a short project update” from q1 to q2 (P1 → P2, deadline moved to 72 hours ahead); “Pay the bill” from q3 to q1 (P3 → P1, existing deadline stayed). Each task appeared in the target quadrant, a toast named the change, the mirror held the new fields, and no task drawer opened. The grip computes `touch-action: none`.
+  - **Matrix drag (touch)**: with real touch events, dragging “Touch move” from q4 to q1 on a coarse-pointer context moved it to Do first with P1, no deadline, and the toast “Moved “Touch move” to Do first — priority P1.”
+  - **Import**: five damaged files were rejected with the exact messages (“This file is not valid JSON.”, “This file is not an Emanotes backup.”, “Task 1 is missing a valid id. The file may be damaged.”, `The backup is damaged: "tasks" is not a list.`, “This backup file has no workspace data.”); the workspace kept its 3 tasks and settings, and Settings stayed open. A valid backup with a minimal task (`title` + `priority` only), a dangling block, a ghost blocker and a daily log with missing lists restored with “Backup restored.”: 4 tasks, the minimal task repaired (estimate 30m, todo, empty subtasks/tags, order 3), the dangling block dropped, the sky accent applied and the imported task visible in the Tasks view.
+  - **Slot size**: with Timeline slot size set to 30 minutes, scheduling “Read 10 pages of a book” on Dec 16 placed a 30-minute block at 06:00; the block menu listed “Add 30 min” and “Remove 30 min”; Add 30 min changed the block to 60 minutes and the task estimate from 20 to 60.
+  - **Copy**: `>zzzz` in the command palette showed “No commands match “>zzzz”. Delete the > to capture a task, or press Esc to close.”; refreshing a journal showed the tooltip “Rebuild this journal from that day's tasks, focus sessions and scratchpad” and the toast “Journal refreshed for Tuesday, December 15, 2026.”
+  - **Wiki links**: typing `[[Jo` in a new note listed “Journal — Dec 15, 2026” with the Note tag.
+  - **Smoke pass**: all six views opened via shortcuts 1–6 with the right top-bar title; no page errors, no console errors and no 404 responses after the Weglot fix.
+- Not checked: a real iPad or iPhone (touch drag on the matrix was tested with Chromium touch emulation only), connecting Weglot with a real API key, and the production deploy of this pass.
+- Pre-existing note: dnd-kit adds its own hidden `role="status"` live region during drags; toasts are also `role="status"`, so scripts should read all status elements, not only the first.
+

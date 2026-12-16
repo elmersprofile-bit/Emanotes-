@@ -156,15 +156,15 @@ function TimelineBlock({
       },
     },
     {
-      label: "Add 15 min",
+      label: `Add ${slot} min`,
       icon: <Plus className="h-3.5 w-3.5" />,
-      onSelect: () => void resizeBlock(block.id, block.durationMinutes + 15),
+      onSelect: () => void resizeBlock(block.id, block.durationMinutes + slot),
     },
     {
-      label: "Remove 15 min",
+      label: `Remove ${slot} min`,
       icon: <Minus className="h-3.5 w-3.5" />,
       disabled: block.durationMinutes <= slot,
-      onSelect: () => void resizeBlock(block.id, block.durationMinutes - 15),
+      onSelect: () => void resizeBlock(block.id, block.durationMinutes - slot),
     },
     {
       label: "Unschedule",

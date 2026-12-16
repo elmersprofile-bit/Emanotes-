@@ -25,9 +25,11 @@ export function getWikiTargets(input: {
   tasks: Task[];
   projects: Project[];
 }): WikiTarget[] {
-  const notes: WikiTarget[] = input.notes
-    .filter((n) => !n.isDaily)
-    .map((n) => ({ id: n.id, label: n.title.trim() || "Untitled note", kind: "note" as const }));
+  const notes: WikiTarget[] = input.notes.map((n) => ({
+    id: n.id,
+    label: n.title.trim() || "Untitled note",
+    kind: "note" as const,
+  }));
   const tasks: WikiTarget[] = input.tasks.map((t) => ({
     id: t.id,
     label: t.title.trim() || "Untitled task",

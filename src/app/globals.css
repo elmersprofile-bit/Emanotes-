@@ -94,6 +94,16 @@ kbd {
     inset: -6px;
     border-radius: 12px;
   }
+  /* 40px touch halo for compact timeline controls (24px button -> -8px, 20px button -> -10px). */
+  .touch-halo::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border-radius: 10px;
+  }
+  .touch-halo.touch-halo-sm::after {
+    inset: -10px;
+  }
 }
 
 /* Touch screens have no hover: keep hover-only controls visible. */

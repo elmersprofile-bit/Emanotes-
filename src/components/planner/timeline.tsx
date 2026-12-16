@@ -16,21 +16,35 @@ import {
   Plus,
 } from "lucide-react";
 import { PlannerMenu, type PlannerMenuItem } from "./planner-menu";
-import { EnergyBadge } from "@/components/ui/badges";
+import { EnergyBadge, PriorityBadge } from "@/components/ui/badges";
 import { useNow } from "@/hooks/use-now";
-import { formatTimeOfDay, todayKey } from "@/lib/dates";
+import { minutesToHHMM, todayKey } from "@/lib/dates";
 import { startFocus } from "@/lib/focus-actions";
 import {
   getBlocksOnDate,
   getPlannedMinutesOnDate,
 } from "@/lib/selectors";
 import { useAppStore } from "@/lib/store";
+import {
+  packTimelineColumns,
+  type TimelineColumnPlacement,
+} from "@/lib/timeline-layout";
 import type { Settings, Task, TimeBlock } from "@/lib/types";
 import { ENERGY_META, PRIORITY_META } from "@/lib/ui";
 import { useUiStore } from "@/lib/ui-store";
 import { clamp, cn, formatMinutes } from "@/lib/utils";
 
 const LABEL_WIDTH = 64;
+const COLUMN_GAP = 4;
+const MIN_BLOCK_HEIGHT = 20;
+
+type BlockDensity = "short" | "medium" | "full";
+
+function densityFor(durationMinutes: number): BlockDensity {
+  if (durationMinutes <= 15) return "short";
+  if (durationMinutes <= 30) return "medium";
+  return "full";
+}
 
 interface TimelineProps {
   date: string;
@@ -52,16 +66,20 @@ function SlotRow({
     data: { type: "slot", minutes },
   });
   const isHour = minutes % 60 === 0;
+  const isHalfHour = minutes % 60 === 30;
 
   return (
     <div ref={setNodeRef} style={{ height: cellHeight }} className="relative flex">
-      <div className="w-16 shrink-0 select-none pr-2 text-right text-[10px] leading-none text-muted/80">
-        {isHour ? (
-          <span className="tabular-nums">{formatTimeOfDay(minutes)}</span>
-        ) : null}
-      </div>
+      <div aria-hidden className="w-16 shrink-0" />
       <div
-        className={cn("flex-1 border-t", isHour ? "border-line" : "border-line/40")}
+        className={cn(
+          "min-w-0 flex-1 border-t",
+          isHour
+            ? "border-line"
+            : isHalfHour
+              ? "border-line/55"
+              : "border-dashed border-line/35",
+        )}
       />
       {isOver ? (
         <div
@@ -79,12 +97,18 @@ function TimelineBlock({
   slot,
   cellHeight,
   isCurrent,
+  placement,
+  projectColor,
+  projectName,
 }: {
   block: TimeBlock;
   task: Task;
   slot: number;
   cellHeight: number;
   isCurrent: boolean;
+  placement: TimelineColumnPlacement;
+  projectColor: string | null;
+  projectName: string | null;
 }) {
   const openTask = useUiStore((s) => s.openTask);
   const unscheduleTask = useAppStore((s) => s.unscheduleTask);
@@ -108,10 +132,13 @@ function TimelineBlock({
   const [titleDraft, setTitleDraft] = useState(task.title);
   const editDoneRef = useRef(false);
 
+  const { column, columnCount } = placement;
   const top = (block.startMinutes / slot) * cellHeight;
-  const height = Math.max(cellHeight - 2, (duration / slot) * cellHeight - 2);
+  const height = Math.max(MIN_BLOCK_HEIGHT, (duration / slot) * cellHeight - 2);
+  const density = densityFor(duration);
+  const dense = height < 34;
+  const showThirdRow = density === "full" && height >= 62;
   const isDone = task.status === "done";
-  const compact = height < 44;
 
   const startEdit = () => {
     editDoneRef.current = false;
@@ -134,6 +161,9 @@ function TimelineBlock({
     setEditing(false);
     setTitleDraft(task.title);
   };
+
+  const canGrow = block.startMinutes + block.durationMinutes + slot <= 1440;
+  const canShrink = block.durationMinutes > slot;
 
   const blockMenuItems: PlannerMenuItem[] = [
     {
@@ -158,12 +188,13 @@ function TimelineBlock({
     {
       label: `Add ${slot} min`,
       icon: <Plus className="h-3.5 w-3.5" />,
+      disabled: !canGrow,
       onSelect: () => void resizeBlock(block.id, block.durationMinutes + slot),
     },
     {
       label: `Remove ${slot} min`,
       icon: <Minus className="h-3.5 w-3.5" />,
-      disabled: block.durationMinutes <= slot,
+      disabled: !canShrink,
       onSelect: () => void resizeBlock(block.id, block.durationMinutes - slot),
     },
     {
@@ -217,157 +248,261 @@ function TimelineBlock({
   return (
     <div
       ref={setNodeRef}
-      style={{ top, height, left: LABEL_WIDTH + 4, right: 10 }}
+      style={{
+        top,
+        height,
+        left: `${(column / columnCount) * 100}%`,
+        width: `${100 / columnCount}%`,
+      }}
+      data-column={column}
+      data-columns={columnCount}
+      data-density={density}
+      data-state={isDone ? "completed" : isCurrent ? "in-progress" : "scheduled"}
       className={cn(
         "group/block pointer-events-auto absolute hover:z-30 focus-within:z-30",
-        isDragging && "z-20 opacity-30",
+        isDragging && "z-20 opacity-40",
         resizing && "z-20",
       )}
     >
       <div
-        className={cn(
-          "relative flex h-full w-full flex-col overflow-hidden rounded-lg border shadow-sm transition-colors",
-          isDone
-            ? "border-emerald-500/25 bg-emerald-500/5"
-            : isCurrent
-              ? "border-accent/60 bg-accent/[0.08]"
-              : "border-line-strong bg-surface-2 hover:border-accent/50",
-          resizing && "ring-1 ring-accent/60",
-        )}
+        className="relative h-full w-full"
+        style={{
+          width:
+            columnCount > 1 && column < columnCount - 1
+              ? `calc(100% - ${COLUMN_GAP}px)`
+              : "100%",
+        }}
       >
-        <span
-          aria-hidden
-          className={cn(
-            "pointer-events-none absolute inset-y-0 left-0 w-1.5",
-            PRIORITY_META[task.priority].bar,
-          )}
-        />
-
         <div
-          {...attributes}
-          {...listeners}
-          role="button"
-          tabIndex={0}
-          aria-label={`${task.title}. Drag with a mouse to move the block. Press Enter to open the task.`}
-          onClick={(e) => {
-            if (e.defaultPrevented) return;
-            openTask(task.id);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") openTask(task.id);
-          }}
-          className="flex h-full min-w-0 cursor-grab touch-pan-y flex-col justify-center overflow-hidden py-0.5 pl-3.5 pr-9 active:cursor-grabbing"
-        >
-          {editing ? (
-            <input
-              autoFocus
-              value={titleDraft}
-              aria-label={`Edit block title for ${task.title}`}
-              onChange={(event) => setTitleDraft(event.target.value)}
-              onClick={(event) => event.stopPropagation()}
-              onPointerDown={(event) => event.stopPropagation()}
-              onDoubleClick={(event) => event.stopPropagation()}
-              onFocus={(event) => event.currentTarget.select()}
-              onBlur={commitTitle}
-              onKeyDown={(event) => {
-                event.stopPropagation();
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  commitTitle();
-                } else if (event.key === "Escape") {
-                  event.preventDefault();
-                  cancelTitle();
-                }
-              }}
-              className="w-full rounded-md border border-accent/60 bg-surface px-1.5 py-0.5 text-xs font-semibold text-fg outline-none"
-            />
-          ) : (
-            <div className="flex min-w-0 items-center gap-1.5">
-              {isDone ? (
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-              ) : null}
-              <span
-                className={cn(
-                  "truncate text-xs font-semibold leading-tight",
-                  isDone && "text-muted line-through",
-                )}
-              >
-                {task.title}
-              </span>
-            </div>
+          className={cn(
+            "relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-lg border transition-colors",
+            isDone
+              ? "border-emerald-500/25 bg-surface-2 opacity-60"
+              : isCurrent
+                ? "border-accent/70 bg-surface-2"
+                : "border-line-strong bg-surface-2 hover:border-accent/50",
+            (resizing || isDragging) && "ring-1 ring-accent/60",
           )}
-          {!editing ? (
-            <div className="mt-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden text-[10px] tabular-nums text-muted">
-              <span className="truncate">
-                {formatTimeOfDay(block.startMinutes)} –{" "}
-                {formatTimeOfDay(block.startMinutes + duration)}
-              </span>
-              <span className="shrink-0 text-muted/50">·</span>
-              <span className="shrink-0">{formatMinutes(duration)}</span>
-              {!compact ? (
+        >
+          {isCurrent && !isDone ? (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-0 bg-accent/[0.08]"
+            />
+          ) : null}
+          {/* Left accent bar: project color when the task is in a project, else priority. */}
+          <span
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute inset-y-0 left-0 z-[1] w-1 rounded-l-[7px]",
+              !projectColor && PRIORITY_META[task.priority].bar,
+            )}
+            style={projectColor ? { backgroundColor: projectColor } : undefined}
+          />
+
+          <div
+            {...attributes}
+            {...listeners}
+            role="button"
+            tabIndex={0}
+            aria-label={`${task.title}. ${minutesToHHMM(block.startMinutes)} to ${minutesToHHMM(block.startMinutes + duration)}. Press Enter to open the task.`}
+            onClick={(e) => {
+              if (e.defaultPrevented) return;
+              openTask(task.id);
+            }}
+            onKeyDown={(e) => {
+              if (e.target !== e.currentTarget) return;
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openTask(task.id);
+              }
+            }}
+            className={cn(
+              "relative flex h-full min-w-0 cursor-grab touch-pan-y flex-col justify-center overflow-hidden pl-2.5 active:cursor-grabbing",
+              dense
+                ? "py-0 pr-7 [@media(hover:none)]:pr-12"
+                : "py-1 pr-8 [@media(hover:none)]:pr-14",
+            )}
+          >
+            {editing ? (
+              <input
+                autoFocus
+                value={titleDraft}
+                aria-label={`Edit block title for ${task.title}`}
+                onChange={(event) => setTitleDraft(event.target.value)}
+                onClick={(event) => event.stopPropagation()}
+                onPointerDown={(event) => event.stopPropagation()}
+                onDoubleClick={(event) => event.stopPropagation()}
+                onFocus={(event) => event.currentTarget.select()}
+                onBlur={commitTitle}
+                onKeyDown={(event) => {
+                  event.stopPropagation();
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    commitTitle();
+                  } else if (event.key === "Escape") {
+                    event.preventDefault();
+                    cancelTitle();
+                  }
+                }}
+                className={cn(
+                  "w-full min-w-0 rounded-md border border-accent/60 bg-surface px-1.5 py-0 font-semibold text-fg outline-none",
+                  dense ? "h-5 text-[11px]" : "h-6 text-xs",
+                )}
+              />
+            ) : (
+              <div className="flex min-w-0 items-center gap-1.5">
+                {isDone ? (
+                  <CheckCircle2
+                    className={cn(
+                      "shrink-0 text-emerald-400",
+                      dense ? "h-3 w-3" : "h-3.5 w-3.5",
+                    )}
+                  />
+                ) : null}
+                {isCurrent && !isDone ? (
+                  <span
+                    aria-hidden
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                    style={{ boxShadow: "0 0 6px var(--color-accent)" }}
+                  />
+                ) : null}
                 <span
-                  title={ENERGY_META[task.energy].label}
+                  title={task.title}
                   className={cn(
-                    "ml-0.5 hidden h-1.5 w-1.5 shrink-0 rounded-full lg:inline-block",
-                    ENERGY_META[task.energy].dot,
+                    "min-w-0 flex-1 truncate font-semibold leading-tight",
+                    dense ? "text-[11px]" : "text-xs",
+                    isDone && "text-muted line-through",
                   )}
+                >
+                  {task.title}
+                </span>
+                {density === "short" ? (
+                  <span className="hidden shrink-0 rounded bg-surface-3 px-1 py-0.5 text-[9px] font-medium leading-none tabular-nums text-muted group-focus-within/block:inline-block group-hover/block:inline-block">
+                    {formatMinutes(duration)}
+                  </span>
+                ) : null}
+              </div>
+            )}
+
+            {!editing && density !== "short" ? (
+              <div className="mt-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-[10px] leading-none tabular-nums text-muted">
+                <span className="min-w-0 truncate">
+                  {minutesToHHMM(block.startMinutes)} –{" "}
+                  {minutesToHHMM(block.startMinutes + duration)}
+                </span>
+                <span aria-hidden className="shrink-0 text-muted/40">
+                  ·
+                </span>
+                <span className="shrink-0">{formatMinutes(duration)}</span>
+                {density === "medium" ? (
+                  <>
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "ml-0.5 h-1.5 w-1.5 shrink-0 rounded-full",
+                        ENERGY_META[task.energy].dot,
+                      )}
+                    />
+                    {task.tags[0] && columnCount === 1 ? (
+                      <span className="min-w-0 truncate text-muted/70">
+                        #{task.tags[0]}
+                      </span>
+                    ) : null}
+                  </>
+                ) : null}
+              </div>
+            ) : null}
+
+            {!editing && showThirdRow ? (
+              <div className="mt-1 flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap">
+                <PriorityBadge
+                  priority={task.priority}
+                  className="px-1 py-0 text-[9px] leading-[14px]"
                 />
-              ) : null}
-              {!compact ? (
+                {task.tags[0] ? (
+                  <span className="min-w-0 truncate text-[10px] leading-none text-muted">
+                    #{task.tags[0]}
+                  </span>
+                ) : projectName ? (
+                  <span className="min-w-0 truncate text-[10px] leading-none text-muted">
+                    {projectName}
+                  </span>
+                ) : null}
                 <EnergyBadge
                   energy={task.energy}
                   compact
-                  className="ml-0.5 hidden xl:inline-flex"
+                  className="ml-auto hidden shrink-0 px-1 py-0 text-[9px] leading-[14px] xl:inline-flex"
                 />
-              ) : null}
-            </div>
-          ) : null}
+              </div>
+            ) : null}
+          </div>
+
+          {/* Resize handle: subtle centered pill, larger touch hit area. */}
+          <button
+            type="button"
+            title="Drag to resize — updates the task estimate"
+            aria-label={`Resize block for ${task.title}`}
+            onPointerDown={handleResizePointerDown}
+            onClick={(e) => e.stopPropagation()}
+            className={cn(
+              "absolute inset-x-0 bottom-0 z-10 flex cursor-ns-resize touch-none items-end justify-center focus:outline-none",
+              dense ? "h-2 [@media(hover:none)]:h-3" : "h-2.5 [@media(hover:none)]:h-4",
+            )}
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "mb-px h-1 w-6 rounded-full transition-colors",
+                resizing
+                  ? "bg-accent"
+                  : "bg-line-strong opacity-60 group-focus-within/block:opacity-100 group-hover/block:opacity-100",
+              )}
+            />
+          </button>
         </div>
 
-        {/* Touch drag handle: keeps block bodies free for scrolling the timeline. */}
-        <button
-          type="button"
-          {...attributes}
-          {...listeners}
-          title="Drag to move this block"
-          aria-label={`Move block for ${task.title}`}
-          className="absolute right-1 top-1 z-10 hidden h-8 w-8 cursor-grab touch-none place-items-center rounded-lg bg-surface-3/80 text-muted transition hover:text-fg active:cursor-grabbing [@media(hover:none)]:grid"
+        {/* Overlay controls stay outside the clipped card so the menu and halos are reachable. */}
+        <div
+          className={cn(
+            "absolute right-0.5 z-20 flex items-center gap-0.5",
+            dense ? "top-1/2 -translate-y-1/2" : "top-1",
+          )}
         >
-          <GripVertical className="h-4 w-4" />
-        </button>
-
-        {/* Resize handle */}
-        <button
-          type="button"
-          title="Drag to resize — updates the task estimate"
-          aria-label={`Resize block for ${task.title}`}
-          onPointerDown={handleResizePointerDown}
-          onClick={(e) => e.stopPropagation()}
-          className="absolute inset-x-0 bottom-0 flex h-2 cursor-ns-resize touch-none items-end justify-center focus:outline-none [@media(hover:none)]:h-4"
-        >
-          <span
+          <button
+            type="button"
+            {...attributes}
+            {...listeners}
+            title="Drag to move this block"
+            aria-label={`Move block for ${task.title}`}
+            onClick={(e) => e.stopPropagation()}
             className={cn(
-              "mb-px h-1 w-8 rounded-full transition-colors sm:h-0.5 sm:w-7",
-              resizing ? "bg-accent" : "bg-line-strong/70 group-hover/block:bg-line-strong",
+              "touch-halo relative hidden cursor-grab touch-none place-items-center rounded-md bg-surface-3/80 text-muted transition hover:bg-surface-3 hover:text-fg active:cursor-grabbing group-focus-within/block:grid group-hover/block:grid [@media(hover:none)]:grid",
+              dense ? "h-5 w-5 touch-halo-sm" : "h-6 w-6",
+            )}
+          >
+            <GripVertical className={dense ? "h-3 w-3" : "h-3.5 w-3.5"} />
+          </button>
+          <PlannerMenu
+            portal
+            label={`Options for ${task.title}`}
+            items={blockMenuItems}
+            buttonClassName={cn(
+              "touch-halo rounded-md bg-surface-3/80 text-muted hover:bg-surface-3 hover:text-fg",
+              dense ? "h-5 w-5 touch-halo-sm" : "h-6 w-6",
             )}
           />
-        </button>
+        </div>
       </div>
-
-      <PlannerMenu
-        label={`Options for ${task.title}`}
-        items={blockMenuItems}
-        className="absolute right-1 top-1 z-20 hidden opacity-0 transition-opacity group-focus-within/block:opacity-100 group-hover/block:opacity-100 [@media(hover:hover)]:flex"
-        buttonClassName="h-6 w-6 rounded-md bg-surface-3/90 text-muted hover:bg-surface-3 hover:text-fg"
-      />
     </div>
   );
 }
 
 export function Timeline({ date, tasks, blocks, settings, className }: TimelineProps) {
+  const projects = useAppStore((s) => s.projects);
   const now = useNow(60000);
   const slot = settings.slotMinutes;
-  const cellHeight = slot === 15 ? 30 : 44;
+  const cellHeight = slot === 15 ? 32 : 56;
   const slotCount = 1440 / slot;
   const totalHeight = slotCount * cellHeight;
 
@@ -375,8 +510,25 @@ export function Timeline({ date, tasks, blocks, settings, className }: TimelineP
     () => Array.from({ length: slotCount }, (_, i) => i * slot),
     [slotCount, slot],
   );
+  const hourLabels = useMemo(() => Array.from({ length: 24 }, (_, hour) => hour * 60), []);
   const dayBlocks = useMemo(() => getBlocksOnDate(blocks, date), [blocks, date]);
   const taskById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
+  const projectById = useMemo(
+    () => new Map(projects.map((p) => [p.id, p])),
+    [projects],
+  );
+
+  const columnLayout = useMemo(() => {
+    const visible = dayBlocks.filter((block) => taskById.has(block.taskId));
+    return packTimelineColumns(
+      visible.map((block) => ({
+        id: block.id,
+        startMinutes: block.startMinutes,
+        durationMinutes: block.durationMinutes,
+      })),
+    );
+  }, [dayBlocks, taskById]);
+
   const planned = getPlannedMinutesOnDate(blocks, date);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -409,31 +561,31 @@ export function Timeline({ date, tasks, blocks, settings, className }: TimelineP
   return (
     <section
       className={cn(
-        "min-h-0 min-w-0 flex-1 flex-col bg-transparent",
+        "min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-transparent",
         className ?? "flex",
       )}
     >
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-3 py-2.5 sm:px-4">
+      <div className="flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-line px-3 py-2 sm:px-4">
         <div className="flex min-w-0 items-center gap-2 text-xs">
           <CalendarClock className="h-3.5 w-3.5 shrink-0 text-accent" />
           <span className="shrink-0 font-medium text-fg">Timeline</span>
-          <span className="hidden truncate text-[11px] text-muted lg:inline">
-            Drag tasks onto a slot. Drag blocks to move or drop them on a day. Resize from the bottom.
+          <span className="hidden min-w-0 truncate text-[11px] text-muted lg:inline">
+            Drag tasks onto a slot. Drag blocks to move or drop them on a day. Resize from the bottom. Open the three-dot menu for block actions.
           </span>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           {isToday ? (
             <button
               type="button"
               onClick={scrollToNow}
-              title="Scroll to the current time"
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-red-500/30 bg-red-500/10 px-2 text-[11px] font-medium text-red-300 transition hover:bg-red-500/15"
+              title="Jump to the current time"
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-accent/40 bg-accent/10 px-2 text-[11px] font-medium text-accent transition hover:bg-accent/15"
             >
               <Clock3 className="h-3 w-3" />
               Now
             </button>
           ) : null}
-          <span className="text-[11px] tabular-nums text-muted">
+          <span className="whitespace-nowrap text-[11px] tabular-nums text-muted">
             {dayBlocks.length} block{dayBlocks.length === 1 ? "" : "s"} ·{" "}
             {formatMinutes(planned)}
           </span>
@@ -442,9 +594,9 @@ export function Timeline({ date, tasks, blocks, settings, className }: TimelineP
 
       <div
         ref={scrollRef}
-        className="scroll-thin relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
+        className="scroll-thin relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain"
       >
-        <div className="relative" style={{ height: totalHeight, minWidth: 280 }}>
+        <div className="relative w-full min-w-0" style={{ height: totalHeight }}>
           {/* Off-hours shading */}
           <div
             aria-hidden
@@ -466,11 +618,31 @@ export function Timeline({ date, tasks, blocks, settings, className }: TimelineP
             <SlotRow key={minutes} minutes={minutes} cellHeight={cellHeight} />
           ))}
 
+          {/* Hour-label gutter: pinned to the left edge above the grid lines. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-0 z-20 w-16 select-none border-r border-line/50 bg-bg"
+          >
+            {hourLabels.map((minutes) => (
+              <span
+                key={minutes}
+                style={{ top: Math.max(0, (minutes / slot) * cellHeight - 6) }}
+                className="absolute right-2 text-[10px] font-medium leading-none tabular-nums text-muted/80"
+              >
+                {minutesToHHMM(minutes)}
+              </span>
+            ))}
+          </div>
+
           {/* Scheduled blocks */}
-          <div className="pointer-events-none absolute inset-0 z-10">
+          <div
+            className="pointer-events-none absolute inset-y-0 right-2.5 z-10"
+            style={{ left: LABEL_WIDTH + 4 }}
+          >
             {dayBlocks.map((block) => {
               const task = taskById.get(block.taskId);
               if (!task) return null;
+              const project = task.projectId ? projectById.get(task.projectId) : undefined;
               return (
                 <TimelineBlock
                   key={block.id}
@@ -478,6 +650,9 @@ export function Timeline({ date, tasks, blocks, settings, className }: TimelineP
                   task={task}
                   slot={slot}
                   cellHeight={cellHeight}
+                  placement={columnLayout.get(block.id) ?? { column: 0, columnCount: 1 }}
+                  projectColor={project?.color ?? null}
+                  projectName={project?.name ?? null}
                   isCurrent={
                     isToday &&
                     task.status !== "done" &&
@@ -489,15 +664,38 @@ export function Timeline({ date, tasks, blocks, settings, className }: TimelineP
             })}
           </div>
 
-          {/* Current-time indicator */}
+          {/* Current-time indicator: glowing accent time pill in the gutter and a 2px line across the day. */}
           {isToday ? (
             <div
               aria-hidden
-              className="pointer-events-none absolute z-30 flex items-center"
-              style={{ top: nowTop, left: LABEL_WIDTH - 2, right: 4 }}
+              className="pointer-events-none absolute inset-x-0 z-40"
+              style={{ top: nowTop }}
             >
-              <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
-              <span className="h-px flex-1 bg-red-500/80" />
+              <span className="absolute left-0 flex w-16 -translate-y-1/2 justify-end pr-1">
+                <span
+                  className="whitespace-nowrap rounded-full bg-accent px-1.5 py-0.5 text-[9px] font-bold leading-none tabular-nums text-black"
+                  style={{
+                    boxShadow:
+                      "0 0 10px color-mix(in srgb, var(--color-accent) 65%, transparent)",
+                  }}
+                >
+                  {minutesToHHMM(nowMinutes)}
+                </span>
+              </span>
+              <span
+                className="absolute left-16 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-bg bg-accent"
+                style={{
+                  boxShadow:
+                    "0 0 8px color-mix(in srgb, var(--color-accent) 70%, transparent)",
+                }}
+              />
+              <span
+                className="absolute left-16 right-2 h-0.5 -translate-y-1/2 rounded-full bg-accent"
+                style={{
+                  boxShadow:
+                    "0 0 8px color-mix(in srgb, var(--color-accent) 55%, transparent)",
+                }}
+              />
             </div>
           ) : null}
         </div>

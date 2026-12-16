@@ -146,14 +146,23 @@ npm run build       # static export to out/
 - Data is saved per web address. To keep tasks, habits and notes, export a backup from the old address (Settings → Export) and import it on the new address (Settings → Import).
 - Checked with typecheck, root build, a base-path build, and Chromium tests on the live GitHub Pages address. See [mds/devlog.md](mds/devlog.md).
 
+### 2026-12-16 — Timeline readability, overlap columns and touch actions
+
+- Overlapping blocks now split into equal-width side-by-side columns with a 4px gap. A new helper (`src/lib/timeline-layout.ts`) groups blocks that overlap directly or through a chain, keeps back-to-back blocks separate, and packs them in a fixed order.
+- Short blocks use layouts by length: 15 minutes is one compact line with the duration badge on hover or focus; 30 minutes adds a time row with the energy dot (and a tag when there is room); 45 minutes or more shows priority, tag or project, and energy. Block height now follows the real duration, so 15-minute blocks look right in the 30-minute slot grid too.
+- The hour gutter is a fixed opaque rail with 24-hour labels (`00:00`–`23:00`), solid hour lines and dashed low-opacity sub-hour lines. The current time shows as a glowing accent pill in the gutter with a 2px accent line across the day.
+- Block cards use a solid surface, a 4px project or priority accent bar, and clear scheduled, in-progress, completed (muted and struck through), dragging and resizing states. Blocks show a bottom resize pill, a drag grip and an always-visible three-dot menu. On touch screens the menu and grip have 40px hit areas.
+- Block menus open in a fixed layer so narrow columns and scroll areas cannot clip them, and they stay inside the screen. They close on outside taps, Escape, scroll or resize.
+- The planner header wraps on narrow screens, the week strip is a 7-column grid, and the timeline and tabs use `min-w-0` and hidden horizontal overflow. The week strip stays in the header above the 24-hour scroll area.
+- Checked with typecheck, root build, base-path build, Chromium at 1440×900, 1180×820, 820×1180 and 390×844, mouse drag, resize, sidebar drag and drop, slot 15/30 switching, and touch emulation for taps, menu actions and scrolling. See [mds/devlog.md](mds/devlog.md).
+
 ## Known limits and not-checked items
 
 - App data is stored per web address. The GitHub Pages copy starts empty; export a backup from the old `freebuff.site` address and import it on the new one to move existing work.
 - School Wi-Fi itself was not tested from this environment. The new address is clean in Google Safe Browsing and is not under `freebuff.site`; the school filter may still block `github.io`. If it does, ask school IT to allow the site.
 - The live GitHub Pages address serves the GitHub Pages build. After code changes, rebuild with `NEXT_PUBLIC_BASE_PATH=/Emanotes- npm run build` and update the `gh-pages` branch to publish them there.
 
-- Real iPad or iPhone Safari hardware has not been tested: iOS pointer behavior, Apple Pencil, a physical trackpad pinch, rubber-band scrolling at canvas edges, and the on-screen keyboard covering cards during inline edit.
-- The timeline block hover menu is for mouse and trackpad only. On touch, use the tree row menu, the timeline drag grip, or the task drawer.
+- Real iPad or iPhone Safari hardware has not been tested: iOS pointer behavior, Apple Pencil, a physical trackpad pinch, rubber-band scrolling at canvas edges, and the on-screen keyboard covering cards during inline edit. Timeline touch actions, scrolling and hit areas were tested with Chromium touch emulation.
 - Dragging a Flow card onto the timeline is not included. Use the card menu to schedule.
 - The Flow chart zooms around the pointer; near the edges, the scroll position stops at the content edge, so the anchored point can shift a little.
 - Matrix touch drag and Flow touch gestures were tested with Chromium touch emulation, not on a physical iPad or iPhone.

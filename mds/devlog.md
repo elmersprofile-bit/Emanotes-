@@ -388,3 +388,41 @@ The live `emanotes-wsme1b.freebuff.site` address was blocked on school Wi-Fi. Th
   - Every root-relative reference in `index.html` (9 scripts, 1 stylesheet, icons, manifest) starts with `/Emanotes-/` and returns HTTP 200 (15 references).
   - `manifest.webmanifest` returns HTTP 200 with `start_url` and `scope` of `/Emanotes-/`; its three icon files return HTTP 200.
   - Chromium on the live address: page title “Emanotes · Discipline OS”; manifest and Apple touch icon links point under `/Emanotes-/`; the welcome dialog opened; “Add a few starter tasks” created 3 tasks; a reload kept them; `localStorage` held `emanotes-local-save-v1`; there were no page errors, no console errors and no failed requests.
+
+## 2026-12-16 — Timeline readability, overlap columns and touch actions
+
+### Why
+
+The timeline drew every block full width, so overlapping blocks covered each other's titles and controls. Blocks shorter than a slot used the wrong height when the slot size was 30 minutes (`Math.max(cellHeight - 2, …)` forced a 15-minute block to a full slot height). The block menu appeared only on hover for mouse and trackpad users, which left iPad and phone users unable to reach block actions from the timeline. Long titles in narrow views and the header at 390px needed safer truncation and wrapping.
+
+### What changed
+
+- **Column packing (`src/lib/timeline-layout.ts`)**: `packTimelineColumns` groups blocks into overlap clusters (blocks that touch start/end are not merged), then places each block in the first free column. Sorting is fixed: start time, longer block first, then id. Every block in a cluster gets the same column count, so columns are equal width.
+- **Timeline (`src/components/planner/timeline.tsx`)**:
+  - Blocks sit in a column layer after a 64px gutter and use percentage left/width per column with a 4px gap (`COLUMN_GAP`). Two- and three-block overlap chains share the width without overlap.
+  - Grid heights are 32px (15-minute slot) and 56px (30-minute slot). Block height is `max(20, (duration / slot) * cellHeight - 2)`, so a 15-minute block is 26–30px even in the 30-minute grid.
+  - Layout tiers by duration: `short` (≤15m) is one line with the duration badge shown on hover or focus; `medium` (≤30m) adds a time and energy/tag row; `full` (≥45m) adds priority, tag or project name, and energy. All rows use `min-w-0` and `truncate`; bodies reserve right padding for the controls on desktop and touch.
+  - Hour gutter: an opaque `bg-bg` left rail with `z-20` above the grid, 24-hour labels `00:00`–`23:00` positioned at each hour, a subtle right border, solid 1px hour lines, `line/55` half-hour lines and dashed `line/35` quarter-hour lines. Cards start 4px right of the rail, so they never cover labels.
+  - Current time: an accent pill with the exact 24-hour time in the gutter (right-aligned, glowing shadow) plus a 10px dot and a 2px accent line across the timeline, all `pointer-events-none` at `z-40`. The header Now button uses the accent colors.
+  - Cards: solid `bg-surface-2`, a 4px left bar in the project color (or priority color when there is no project), and states: scheduled, in-progress (accent border, tint overlay, accent dot), completed (muted opacity and strikethrough), dragging (dimmed and ringed) and resizing (ringed).
+  - Controls: persistent top-right menu (vertically centered on dense blocks), grip button shown on hover/focus on mouse devices and always on touch devices, and a centered bottom resize pill. Dense 15-minute blocks use 20px buttons and shorter padding. The resize button grows from 10px to 16px tall on touch screens (`touch-none`).
+  - Keyboard: Enter or Space on a block body opens the task drawer, and keys inside the inline title input stay there (no misfired focus timer).
+- **Touch halo (`src/app/globals.css`)**: added `.touch-halo` and `.touch-halo-sm` under `(pointer: coarse)` so 24px buttons get a 40px hit area and 20px buttons get a 40px hit area.
+- **Menu portal (`src/components/planner/planner-menu.tsx`)**: new `portal` prop renders the dropdown in a fixed layer at `document.body`, clamps it inside the viewport, flips above when there is no room below, caps height with internal scroll, and closes on outside pointerdown, Escape, scroll or resize. Item rows have `focus-visible` styling.
+- **Planner header (`src/components/planner/planner-view.tsx`)**: header and two rows use `min-w-0` and wrapping; the week strip is a `grid-cols-7` grid with full-width buttons so it cannot overflow at 390px; the pane tabs allow horizontal scroll if needed; content row is `min-w-0`. The week strip stays in the fixed header above the timeline scroll area.
+
+### Verification
+
+- `npm run typecheck` passes (exit 0).
+- `npm run build` passes (exit 0) and `NEXT_PUBLIC_BASE_PATH=/Emanotes- npm run build` passes (exit 0).
+- Layout helper check with Node (`--experimental-strip-types`): 3-block overlap chain → 2 columns; back-to-back 15-minute blocks → 1 column each; chain reuse → `b` and `c` share column 0/1 with `columnCount` 2 and the next cluster resets; two separate pairs → 2 columns each; input order does not change the result.
+- Chromium layout checks with a test backup (3 overlapping blocks at 09:00/09:30/10:00, four back-to-back 15-minute blocks with long titles at 13:00–14:00, one completed 30-minute block, one in-progress block, a project with a color):
+  - 1440×900, 1180×820, 820×1180, 390×844: `documentElement.scrollWidth` equals the viewport width, the timeline scroller `scrollWidth` equals `clientWidth`, all blocks and their control buttons stay inside the viewport, and no block body has horizontal overflow.
+  - Overlap geometry at 1440×900: the 09:00/09:30/10:00 chain renders as two equal columns (560px each, first card 556px with a 4px gap), with no pairwise rectangle overlap; 10:00 reuses column 0 after 09:00. The four 15-minute blocks are 30px tall at the 15-minute slot and 26px at the 30-minute slot; the 30-minute block is 62px / 54px; 45 minutes is 94px / 82px.
+  - 24 hour labels render from `00:00` to `23:00`; the current-time pill sits inside the gutter and the 2px line starts at the gutter edge.
+  - Slot toggle: 15-minute and 30-minute modes both keep zero overlaps and zero horizontal overflow; menu buttons sit 3–5px below the block top on desktop.
+- Chromium interaction checks (desktop mouse): Edit title via the menu (typed spaces in the input did not trigger the focus timer), Add 15 min then Remove 15 min (60 → 75 → 60 minutes), Space on a focused block opened the task drawer and not focus mode, dragging a 15-minute block down one slot created an overlapping pair rendered in two columns, resizing the completed block from 30 to 45 minutes changed its height from 62 to 94px, dragging a backlog task from the Plan sidebar to the 16:00 row created a block at `top: 2048px`, and dropping a block on the sidebar “Drop here to unschedule” banner removed it and showed the toast. The unschedule drop banner highlights while hovered. No page errors.
+- Touch emulation (`Emulation.setTouchEmulationEnabled`, `(pointer: coarse)` and `(hover: none)` true): 15-minute blocks use 20px controls with 40px `::after` halos; a touch 4px outside the visible 20px menu button opened the menu; touch taps ran Add 15 min (120 → 135 minutes, height 254 → 286px) and Edit title; the fixed menu stayed inside the 820×1180 and 390×844 viewports (left 8px on mobile); an empty-grid touch swipe scrolled the timeline 165px with `window.scrollY` at 0; the week strip and tab bar did not move while the timeline scrolled; the current-time block showed the in-progress state. Swiping directly on a block body does not scroll the timeline (blocks are drag surfaces; the drag grip is `touch-none`, the body allows pan but dnd-kit claims the pointer during the swipe).
+- Reviewed screenshots at 1440×900 and 390×844: hour gutter and time pill, overlap columns, 15-minute compact rows, completed strikethrough, sticky header and wrapped planner header all render without clipping.
+- Not checked: a physical iPad or iPhone, and school Wi-Fi.
+- Preview-specific notes: the workspace preview proxy returned 403 for the browser manifest request (same artifact as the previous pass), so manifest errors from that URL were ignored; test data came from a temporary backup file and was removed afterwards.

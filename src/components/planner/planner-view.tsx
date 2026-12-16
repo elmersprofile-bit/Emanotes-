@@ -64,7 +64,7 @@ function CapacityMeter({
   const pct = Math.min(100, Math.round(ratio * 100));
 
   return (
-    <div className="mt-3">
+    <div className="mt-3 min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]">
         <span className="flex items-center gap-1.5 font-medium text-muted">
           <Gauge className="h-3.5 w-3.5" />
@@ -163,7 +163,7 @@ function WeekDayButton({
       aria-pressed={selected}
       aria-label={formatLongDate(day.key)}
       className={cn(
-        "relative flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl border text-[10px] transition sm:max-w-14",
+        "relative flex h-12 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border text-[10px] transition",
         isOver
           ? "border-accent bg-accent/15 text-accent ring-1 ring-accent/50"
           : selected
@@ -408,9 +408,9 @@ export function PlannerView() {
       onDragCancel={() => setActiveDrag(null)}
     >
     <div className="flex h-full min-h-0 flex-col">
-      <header className="relative z-30 shrink-0 border-b border-line px-3 py-3 sm:px-4 sm:py-3.5 xl:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-          <div className="flex min-w-0 items-center gap-2.5">
+      <header className="relative z-30 min-w-0 shrink-0 border-b border-line px-3 py-3 sm:px-4 sm:py-3.5 xl:px-6">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+          <div className="flex min-w-0 flex-1 basis-[220px] items-center gap-2.5">
             <div className="flex shrink-0 items-center rounded-xl border border-line bg-surface-2/70">
               <button
                 type="button"
@@ -449,7 +449,7 @@ export function PlannerView() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => void handleAutoPlan()}
@@ -557,7 +557,7 @@ export function PlannerView() {
         <div
           role="group"
           aria-label="Days of this week"
-          className="mt-3 flex items-center gap-1"
+          className="mt-3 grid min-w-0 max-w-[420px] grid-cols-7 gap-1"
         >
           {weekDays.map((day) => (
             <WeekDayButton
@@ -576,7 +576,7 @@ export function PlannerView() {
       <div
         role="tablist"
         aria-label="Planner panels"
-        className="flex shrink-0 gap-1 border-b border-line px-3 py-2 sm:px-4"
+        className="flex min-w-0 shrink-0 gap-1 overflow-x-auto border-b border-line px-3 py-2 no-scrollbar sm:px-4"
       >
         {([
           { id: "plan", label: "Plan" },
@@ -590,7 +590,7 @@ export function PlannerView() {
             aria-selected={pane === item.id}
             onClick={() => setPane(item.id)}
             className={cn(
-              "flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition sm:flex-none",
+              "flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition sm:flex-none",
               pane === item.id
                 ? "bg-surface-3 text-fg"
                 : "text-muted hover:bg-surface-2/60 hover:text-fg",
@@ -610,7 +610,7 @@ export function PlannerView() {
         ))}
       </div>
 
-        <div className="flex min-h-0 flex-1 overflow-hidden">
+        <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
           <BacklogPanel
             date={selectedDate}
             tasks={tasks}

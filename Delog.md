@@ -2,7 +2,7 @@
 
 A short record of what Emanotes is, how it is built, and what changed during development.
 
-- **Live app:** https://elmersprofile-bit.github.io/Emanotes-/ (GitHub Pages, clean domain for school Wi-Fi).
+- **Live app:** https://elmersprofile-bit.github.io/Emanotes-/ (GitHub Pages, clean domain for school Wi-Fi). The built site is in the `gh-pages` branch. If the address returns 404, enable Pages once: repository Settings → Pages → Deploy from a branch → Branch `gh-pages`, folder `/(root)` → Save.
 - **Mirror:** https://emanotes-wsme1b.freebuff.site (Freebuff Sites). The shared `freebuff.site` root is listed by Google Safe Browsing as having unsafe pages, so school filters may block it.
 - **Status:** working local-first web app with an installable app manifest.
 - **Last update:** 2026-12-16 (GitHub Pages copy at a clean domain, plus the reliability and spec-gap pass). The Flow view and iPad touch support came from commit `482eb74`.

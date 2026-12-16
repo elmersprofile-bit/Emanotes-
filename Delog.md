@@ -2,9 +2,10 @@
 
 A short record of what Emanotes is, how it is built, and what changed during development.
 
-- **Live app:** https://emanotes-wsme1b.freebuff.site
+- **Live app:** https://elmersprofile-bit.github.io/Emanotes-/ (GitHub Pages, clean domain for school Wi-Fi).
+- **Mirror:** https://emanotes-wsme1b.freebuff.site (Freebuff Sites). The shared `freebuff.site` root is listed by Google Safe Browsing as having unsafe pages, so school filters may block it.
 - **Status:** working local-first web app with an installable app manifest.
-- **Last update:** 2026-12-16 (reliability and spec-gap pass). The Flow view and iPad touch support came from commit `482eb74`.
+- **Last update:** 2026-12-16 (GitHub Pages copy at a clean domain, plus the reliability and spec-gap pass). The Flow view and iPad touch support came from commit `482eb74`.
 - **Full detailed log:** [mds/devlog.md](mds/devlog.md). **Feature list:** [mds/README.md](mds/README.md). **Original spec:** [mds/SPEC.md](mds/SPEC.md).
 
 ## What Emanotes is
@@ -137,7 +138,18 @@ npm run build       # static export to out/
 - Removed a 404 console error on every load by rendering the Weglot provider only when a Weglot API key exists at build time.
 - Checked with typecheck, static build, and Chromium desktop and touch-emulation tests. See [mds/devlog.md](mds/devlog.md) for details.
 
+### 2026-12-16 — GitHub Pages copy for school Wi-Fi
+
+- The Freebuff address was blocked on school Wi-Fi. Google Safe Browsing lists the shared root domain `freebuff.site` as having unsafe pages (unwanted or malicious software), so filters that block by domain category block every site under it. The Emanotes subdomain itself tested clean.
+- Added `NEXT_PUBLIC_BASE_PATH` support to `next.config.ts`, `layout.tsx` and `manifest.ts`. The static export now works under the GitHub Pages project path `/Emanotes-/`, with scripts, icons, manifest and start URL all under that path.
+- Published the static build to the `gh-pages` branch at https://elmersprofile-bit.github.io/Emanotes-/ . The Freebuff address stays as a mirror.
+- Data is saved per web address. To keep tasks, habits and notes, export a backup from the old address (Settings → Export) and import it on the new address (Settings → Import).
+- Checked with typecheck, root build, a base-path build, and Chromium tests on the live GitHub Pages address. See [mds/devlog.md](mds/devlog.md).
+
 ## Known limits and not-checked items
+
+- App data is stored per web address. The GitHub Pages copy starts empty; export a backup from the old `freebuff.site` address and import it on the new one to move existing work.
+- School Wi-Fi itself was not tested from this environment. The new address is clean in Google Safe Browsing and is not under `freebuff.site`; the school filter may still block `github.io`. If it does, ask school IT to allow the site.
 
 - Real iPad or iPhone Safari hardware has not been tested: iOS pointer behavior, Apple Pencil, a physical trackpad pinch, rubber-band scrolling at canvas edges, and the on-screen keyboard covering cards during inline edit.
 - The timeline block hover menu is for mouse and trackpad only. On touch, use the tree row menu, the timeline drag grip, or the task drawer.

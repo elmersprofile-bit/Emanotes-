@@ -362,3 +362,23 @@ An audit of the app against `mds/SPEC.md` and the keyboard, import, planner and 
 - Not checked: a real iPad or iPhone (touch drag on the matrix was tested with Chromium touch emulation only), connecting Weglot with a real API key, and the production deploy of this pass.
 - Pre-existing note: dnd-kit adds its own hidden `role="status"` live region during drags; toasts are also `role="status"`, so scripts should read all status elements, not only the first.
 
+
+## 2026-12-16 — GitHub Pages copy for school Wi-Fi
+
+### Why
+
+The live `emanotes-wsme1b.freebuff.site` address was blocked on school Wi-Fi. The root domain `freebuff.site`, shared by many Freebuff-hosted sites, is listed by Google Safe Browsing as having pages with unwanted or malicious software (last updated 2026-12-09), and a school-filter category lookup rated the root as “Malware / Phishing / Suspicious” and “Parked / For-Sale Domains”. The Emanotes subdomain itself tested clean (“Web-based Applications”, “Computers & Technology”, “Education/Reference”; `cipa_safe: true`) and returned HTTP 200, so the block comes from the shared domain's reputation, not from the app. A separate address outside `freebuff.site` is needed.
+
+### What changed
+
+- `next.config.ts`: optional `NEXT_PUBLIC_BASE_PATH` feeds Next's `basePath`. The variable is empty for root hosts, so the Freebuff build keeps root-relative assets.
+- `src/app/layout.tsx` and `src/app/manifest.ts`: icons, the manifest link, `start_url`, `scope` and manifest icon sources use the same base path.
+- The base-path static export was published to the root of the `gh-pages` branch (with `.nojekyll`, so `_next` is served) at https://elmersprofile-bit.github.io/Emanotes-/ .
+- `Delog.md` and `mds/README.md` now list both addresses, the GitHub Pages build command, and the per-address data note.
+
+### Verification
+
+- `npx tsc --noEmit --incremental false` passes (exit 0).
+- Root `npm run build` passes (exit 0) and still emits root-relative `/_next` assets (no `/Emanotes-` prefix).
+- Base-path build `NEXT_PUBLIC_BASE_PATH=/Emanotes- npm run build` passes (exit 0). Every script, stylesheet, icon and manifest link in `index.html` starts with `/Emanotes-/`; `manifest.webmanifest` has `start_url` and `scope` of `/Emanotes-/` and prefixed icon sources.
+- Chromium check of that build served under `/Emanotes-/` (1280×900): page title “Emanotes · Discipline OS”, welcome dialog opened, “Add a few starter tasks” created 3 tasks, and a reload kept them (`emanotes-local-save-v1` mirror held 3 tasks). Icon links and the manifest link were prefixed; there were no root-relative asset references and no page errors. The workspace preview proxy refused the browser's own manifest request with 403, while a page `fetch` of the same URL returned 200; the manifest is served correctly on GitHub Pages (checked below).

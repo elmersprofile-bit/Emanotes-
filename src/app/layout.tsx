@@ -4,12 +4,16 @@ import { WeglotProvider } from "@weglot/translate-react/react/next";
 import { SuperlogBrowser } from "@/components/superlog-browser";
 import "./globals.css";
 
+// Must match basePath in next.config.ts so icons and the manifest resolve when
+// the site is hosted under a folder (GitHub Pages project sites).
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH?.replace(/\/+$/, "") ?? "";
+
 export const metadata: Metadata = {
   title: "Emanotes · Discipline OS",
   description:
     "Private, local-first workspace for tasks, time blocks, habits and notes. Your work is saved on your device.",
   applicationName: "Emanotes",
-  manifest: "/manifest.webmanifest",
+  manifest: `${basePath}/manifest.webmanifest`,
   appleWebApp: {
     capable: true,
     title: "Emanotes",
@@ -17,10 +21,10 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icon.svg", type: "image/svg+xml" },
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: `${basePath}/icon.svg`, type: "image/svg+xml" },
+      { url: `${basePath}/icon-192.png`, sizes: "192x192", type: "image/png" },
     ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: `${basePath}/apple-touch-icon.png`, sizes: "180x180", type: "image/png" }],
   },
   formatDetection: { telephone: false },
 };

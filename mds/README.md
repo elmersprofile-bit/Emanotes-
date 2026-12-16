@@ -57,6 +57,14 @@ npm run build
 
 The static site is written to `out/`.
 
+To build for GitHub Pages, where the site lives under the repository name, set the base path:
+
+```bash
+NEXT_PUBLIC_BASE_PATH=/Emanotes- npm run build
+```
+
+The `gh-pages` branch holds that build with a `.nojekyll` file at its root.
+
 ## Status
 
-The live app is hosted at https://emanotes-wsme1b.freebuff.site.
+The live app is hosted at https://elmersprofile-bit.github.io/Emanotes-/ (GitHub Pages). The original Freebuff Sites address, https://emanotes-wsme1b.freebuff.site, stays as a mirror; the shared `freebuff.site` root is flagged by Google Safe Browsing, so school filters may block it. Data is stored per web address, so use export and import (Settings) to move work from one address to the other.
